@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Тайный Контур",
+  "short_name": "Тайный Контур",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#180301",
+  "theme_color": "#180301",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192 512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

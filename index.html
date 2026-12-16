@@ -1,0 +1,3484 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    
+    <title>Тайный Контур</title>
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/png" sizes="512x512" href="./icon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+
+    <meta name="theme-color" content="#180301">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Тайный Контур">
+
+    <meta property="og:title" content="Тайный Контур">
+    <meta property="og:description" content="Три загадки. Три цифры. Одно послание.">
+    <meta property="og:image" content="./icon.png">
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #180301;
+            --bg-dark: #200401;
+            --bg-mid: #270506;
+            --accent-color: #CCB9BB;
+            --accent-rose: #F4ACB7;
+            --accent-gold: #FFDDE4;
+            --accent-bright: #FFF5F7;
+            --accent-muted: #A77C83;
+            --border-subtle: rgba(204, 185, 187, 0.22);
+            --border-idle: rgba(204, 185, 187, 0.38);
+            --error-color: #ff5c6c;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 100dvh;
+            background: radial-gradient(circle at 50% 42%, #2c0708 0%, var(--bg-dark) 52%, var(--bg-deep) 100%);
+            font-family: 'JetBrains Mono', monospace;
+            color: var(--accent-color);
+            overflow: hidden;
+            overscroll-behavior: none;
+            touch-action: none;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        input, button {
+            touch-action: manipulation;
+        }
+
+        /* Живой фон частиц, шлейфов, созвездий и падающих звёзд */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* Мягкое атмосферное свечение + аура за пальцем/курсором */
+        .ambient-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .ambient-orb {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(92vw, 640px);
+            height: min(92vw, 640px);
+            background: radial-gradient(circle, rgba(244, 172, 183, 0.16) 0%, rgba(167, 72, 92, 0.06) 38%, rgba(24, 3, 1, 0) 70%);
+            animation: breathe 7s ease-in-out infinite;
+        }
+
+        .pointer-aura {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(244, 172, 183, 0.16) 0%, rgba(244, 172, 183, 0.04) 42%, transparent 72%);
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+            transform: translate3d(-50%, -50%, 0);
+            transition: opacity 0.45s ease;
+            will-change: transform, opacity;
+        }
+
+        .pointer-aura.is-visible {
+            opacity: 1;
+        }
+
+        .scanlines {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                to bottom,
+                rgba(255, 240, 243, 0.018) 0px,
+                rgba(255, 240, 243, 0.018) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            opacity: 0.65;
+        }
+
+        .vignette {
+            position: fixed;
+            inset: 0;
+            z-index: 2;
+            pointer-events: none;
+            background: radial-gradient(circle at center, transparent 48%, rgba(10, 1, 1, 0.68) 100%);
+        }
+
+        @keyframes breathe {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); opacity: 0.8; }
+            50% { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+        }
+
+        /* Декоративная HUD-рамка терминала */
+        .hud-frame {
+            position: fixed;
+            inset: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .corner {
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            border-color: rgba(244, 172, 183, 0.35);
+            border-style: solid;
+            transition: border-color 0.6s ease;
+        }
+
+        .corner.tl { top: 0; left: 0; border-width: 1px 0 0 1px; }
+        .corner.tr { top: 0; right: 0; border-width: 1px 1px 0 0; }
+        .corner.bl { bottom: 0; left: 0; border-width: 0 0 1px 1px; }
+        .corner.br { bottom: 0; right: 0; border-width: 0 1px 1px 0; }
+
+        body.is-unlocked .corner {
+            border-color: rgba(244, 172, 183, 0.65);
+        }
+
+        .hud-top, .hud-bottom {
+            position: absolute;
+            left: 14px;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 10px;
+            letter-spacing: 1.6px;
+            text-transform: uppercase;
+            color: rgba(204, 185, 187, 0.55);
+        }
+
+        .hud-top { top: 10px; }
+        .hud-bottom { bottom: 10px; }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @keyframes pulseDot {
+            0%, 100% { opacity: 0.45; transform: scale(0.9); }
+            50% { opacity: 1; transform: scale(1.15); }
+        }
+
+        .hud-controls {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            background: rgba(62, 27, 31, 0.45);
+            border: 1px solid rgba(204, 185, 187, 0.25);
+            border-radius: 8px;
+            color: var(--accent-color);
+            width: 30px;
+            height: 30px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            backdrop-filter: blur(6px);
+        }
+
+        .icon-btn:hover {
+            border-color: var(--accent-rose);
+            color: var(--accent-bright);
+            box-shadow: 0 0 12px rgba(244, 172, 183, 0.28);
+        }
+
+        .icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        .icon-btn svg {
+            width: 15px;
+            height: 15px;
+            stroke-width: 1.75;
+            flex: none;
+        }
+
+        .icon-btn.is-cooling {
+            opacity: 0.45;
+            border-color: rgba(244, 172, 183, 0.28);
+            box-shadow: none;
+            cursor: default;
+        }
+
+        .icon-btn.is-cooling svg {
+            animation: iconCoolPulse 0.9s ease-in-out infinite;
+        }
+
+        @keyframes iconCoolPulse {
+            0%, 100% { opacity: 0.55; }
+            50% { opacity: 1; }
+        }
+
+        @keyframes eqPulse {
+            0%, 100% { transform: scaleY(0.45); opacity: 0.45; }
+            50% { transform: scaleY(1); opacity: 1; }
+        }
+
+        /* Основная сцена */
+        .stage {
+            position: relative;
+            z-index: 4;
+            width: 100%;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 56px 20px;
+            perspective: 900px;
+        }
+
+        /* Декоративные тонкие кольца-шкалы позади блока ввода */
+        .vault-rings {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(calc(-50% + var(--px, 0px)), calc(-50% + var(--py, 0px))) scale(1);
+            width: min(86vw, 420px);
+            height: min(86vw, 420px);
+            opacity: 1;
+            pointer-events: none;
+            transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+            will-change: transform, opacity;
+        }
+
+        .vault-rings.is-expanded {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(1.45);
+        }
+
+        .ring {
+            position: absolute;
+            inset: 0;
+            border-radius: 50%;
+            border: 1px dashed rgba(244, 172, 183, 0.14);
+            animation: spinSlow 46s linear infinite;
+        }
+
+        .ring.inner {
+            inset: 14%;
+            border-style: solid;
+            border-color: rgba(204, 185, 187, 0.08);
+            border-top-color: rgba(244, 172, 183, 0.28);
+            border-bottom-color: rgba(244, 172, 183, 0.28);
+            animation: spinSlow 28s linear infinite reverse;
+        }
+
+        @keyframes spinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 3D-обёртка для лёгкого параллакса карточки */
+        .code-tilt-wrap {
+            transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        /* Экран ввода кода */
+        .code-screen {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+            padding: 36px 28px 30px;
+            border-radius: 24px;
+            background: linear-gradient(180deg, rgba(48, 14, 16, 0.44) 0%, rgba(28, 6, 7, 0.58) 100%);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 243, 0.08);
+            backdrop-filter: blur(12px);
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            filter: blur(0);
+            transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.72s ease;
+        }
+
+        .code-screen.is-hiding {
+            opacity: 0;
+            transform: scale(0.9) translateY(-12px);
+            filter: blur(10px);
+            pointer-events: none;
+        }
+
+        .code-screen.is-entering {
+            opacity: 0;
+            transform: scale(0.92) translateY(20px);
+            filter: blur(10px);
+            transition: none;
+            pointer-events: none;
+        }
+
+        .code-screen.is-gone {
+            display: none;
+        }
+
+        .code-eyebrow {
+            font-size: 10px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: rgba(244, 172, 183, 0.65);
+        }
+
+        .prompt-label {
+            font-size: clamp(13px, 3.8vw, 17px);
+            letter-spacing: 1.8px;
+            text-transform: uppercase;
+            text-align: center;
+            color: var(--accent-bright);
+            text-shadow: 0 0 14px rgba(244, 172, 183, 0.32);
+            line-height: 1.45;
+            margin-top: -10px;
+        }
+
+        .digits-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 14px;
+        }
+
+        .digit-slot {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.58s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .code-screen.is-entering .digit-slot {
+            opacity: 0;
+            transform: translateY(18px) scale(0.88);
+            transition: none;
+        }
+
+        .digit-index {
+            font-size: 9px;
+            letter-spacing: 1.5px;
+            color: rgba(204, 185, 187, 0.35);
+            transition: color 0.25s ease;
+        }
+
+        .digit-slot:focus-within .digit-index {
+            color: var(--accent-rose);
+        }
+
+        .digit-box {
+            width: clamp(58px, 18vw, 84px);
+            height: clamp(72px, 22vw, 98px);
+            background: linear-gradient(160deg, rgba(64, 24, 28, 0.78) 0%, rgba(36, 8, 9, 0.92) 100%);
+            border: 1px solid var(--border-idle);
+            border-radius: 16px;
+            color: var(--accent-bright);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(26px, 7.5vw, 38px);
+            font-weight: 500;
+            text-align: center;
+            outline: none;
+            caret-color: var(--accent-rose);
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 240, 243, 0.08);
+            transition: border-color 0.25s ease,
+                        box-shadow 0.25s ease,
+                        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+                        background 0.25s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .digit-box:focus {
+            border-color: var(--accent-rose);
+            box-shadow: 0 0 26px rgba(244, 172, 183, 0.3), 0 10px 26px rgba(0, 0, 0, 0.45);
+            transform: translateY(-3px);
+        }
+
+        .digit-box.has-value {
+            border-color: rgba(244, 172, 183, 0.65);
+            text-shadow: 0 0 12px rgba(244, 172, 183, 0.55);
+        }
+
+        .progress-dots {
+            display: flex;
+            gap: 10px;
+            margin-top: -4px;
+        }
+
+        .progress-dots span {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: rgba(204, 185, 187, 0.2);
+            transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+        }
+
+        .progress-dots span.is-filled {
+            background: var(--accent-rose);
+            box-shadow: 0 0 10px var(--accent-rose);
+            transform: scale(1.2);
+        }
+
+        .hint-caption {
+            font-size: 10px;
+            letter-spacing: 1.8px;
+            color: rgba(167, 124, 131, 0.68);
+            text-transform: uppercase;
+            min-height: 14px;
+            transition: color 0.25s ease;
+            text-align: center;
+        }
+
+        .hint-caption.is-error-text {
+            color: #ff8e99;
+        }
+
+        .digits-row.is-error {
+            animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        .digits-row.is-error .digit-box {
+            border-color: var(--error-color);
+            box-shadow: 0 0 22px rgba(255, 92, 108, 0.4);
+            color: #ffb3ba;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translateX(-2px); }
+            20%, 80% { transform: translateX(4px); }
+            30%, 50%, 70% { transform: translateX(-6px); }
+            40%, 60% { transform: translateX(6px); }
+        }
+
+        .digits-row.is-success .digit-box {
+            border-color: var(--accent-bright);
+            background: linear-gradient(160deg, rgba(244, 172, 183, 0.3) 0%, rgba(72, 24, 30, 0.92) 100%);
+            box-shadow: 0 0 36px rgba(244, 172, 183, 0.65);
+            transform: scale(1.07);
+        }
+
+        /* Экран статуса "ВЕРНО" */
+        .status-screen {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+
+        .status-screen.is-active {
+            display: flex;
+        }
+
+        .status-word {
+            font-size: clamp(32px, 9.5vw, 54px);
+            letter-spacing: 10px;
+            padding-left: 10px;
+            font-weight: 500;
+            color: var(--accent-bright);
+            text-shadow: 0 0 28px rgba(244, 172, 183, 0.72), 0 0 60px rgba(244, 172, 183, 0.35);
+        }
+
+        /* Экран стиха */
+        .poem-screen {
+            display: none;
+            width: 100%;
+            align-items: center;
+            justify-content: center;
+            padding-inline: clamp(22px, 6.5vw, 64px);
+            pointer-events: none;
+        }
+
+        .poem-screen.is-active {
+            display: flex;
+        }
+
+        .poem-box {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            line-height: 1.92;
+            color: rgba(255, 240, 243, 0.92);
+            text-shadow: 0 0 14px rgba(244, 172, 183, 0.18);
+        }
+
+        .poem-line {
+            white-space: nowrap;
+            min-height: 1.92em;
+            display: flex;
+            align-items: baseline;
+        }
+
+        .first-char {
+            display: inline-block;
+            will-change: transform, color, text-shadow, opacity, filter;
+            transition: color 0.55s ease,
+                        text-shadow 0.55s ease,
+                        transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                        opacity 0.55s ease,
+                        filter 0.55s ease;
+        }
+
+        .first-char.is-ignited {
+            color: #FFFFFF;
+            font-weight: 600;
+            transform: scale(1.16);
+            text-shadow:
+                0 0 10px #FFFFFF,
+                0 0 22px var(--accent-rose),
+                0 0 42px rgba(244, 172, 183, 0.95);
+        }
+
+        .first-char.is-launched {
+            opacity: 0;
+            transition: opacity 0.12s ease;
+        }
+
+        .first-char.is-dissolving {
+            opacity: 0;
+            filter: blur(8px);
+            transform: translateX(14px);
+        }
+
+        .rest-chars {
+            display: inline-block;
+            white-space: pre;
+            will-change: opacity, transform, filter;
+            transition: opacity 0.95s cubic-bezier(0.4, 0, 0.2, 1),
+                        transform 0.95s cubic-bezier(0.4, 0, 0.2, 1),
+                        filter 0.95s ease;
+        }
+
+        .rest-chars.is-dimmed {
+            opacity: 0.42;
+        }
+
+        .rest-chars.is-dissolving {
+            opacity: 0;
+            filter: blur(8px);
+            transform: translateX(18px);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.05em;
+            background-color: var(--accent-rose);
+            box-shadow: 0 0 10px rgba(244, 172, 183, 0.9);
+            vertical-align: -0.14em;
+            margin-left: 2px;
+            animation: blink 0.8s step-end infinite;
+            transition: opacity 0.35s ease;
+        }
+
+        .cursor.is-hidden {
+            opacity: 0;
+            animation: none;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            50.01%, 100% { opacity: 0; }
+        }
+
+        /* Финальный акростих */
+        .acrostic-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            padding-inline: clamp(18px, 5vw, 56px);
+        }
+
+        .acrostic-phrase {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.38em;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            filter: blur(0);
+            transition: opacity 0.68s cubic-bezier(0.4, 0, 0.2, 1),
+                        transform 0.68s cubic-bezier(0.4, 0, 0.2, 1),
+                        filter 0.68s ease;
+        }
+
+        .acrostic-stage.is-complete .acrostic-phrase {
+            pointer-events: auto;
+            animation: finalGlow 3.6s ease-in-out infinite;
+        }
+
+        .acrostic-line {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            white-space: nowrap;
+        }
+
+        .acrostic-space {
+            display: inline-block;
+            flex: none;
+            min-width: 0.8em;
+            line-height: 1;
+        }
+
+        .target-char,
+        .static-char {
+            display: inline-block;
+            opacity: 0;
+            color: #FFFFFF;
+            text-shadow:
+                0 0 12px rgba(255, 255, 255, 0.95),
+                0 0 26px rgba(244, 172, 183, 0.9),
+                0 0 54px rgba(244, 172, 183, 0.55);
+        }
+
+        .target-char {
+            position: relative;
+            cursor: pointer;
+            transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.5s ease;
+            will-change: transform, opacity, filter;
+        }
+
+        .target-char.is-chimed {
+            transform: translateY(-1px) scale(1.06) !important;
+            filter: brightness(1.25);
+        }
+
+        .static-char {
+            transition: opacity 0.8s ease 0.2s, transform 0.8s ease 0.2s;
+            transform: scale(0.8);
+        }
+
+        .acrostic-stage.is-complete .static-char {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .target-char.is-landed {
+            opacity: 1;
+        }
+
+        @keyframes finalGlow {
+            0%, 100% { filter: drop-shadow(0 0 12px rgba(244, 172, 183, 0.45)); }
+            50% { filter: drop-shadow(0 0 28px rgba(244, 172, 183, 0.9)); }
+        }
+
+        .finale-divider {
+            width: min(56vw, 260px);
+            height: 1px;
+            margin-top: 28px;
+            background: linear-gradient(90deg, transparent, rgba(244, 172, 183, 0.8), transparent);
+            transform: scaleX(0);
+            opacity: 0;
+            transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.2s ease;
+        }
+
+        .finale-meta {
+            margin-top: 16px;
+            font-size: clamp(10px, 2.7vw, 12px);
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            color: rgba(244, 172, 183, 0.78);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 1s ease 0.45s, transform 1s ease 0.45s;
+        }
+
+        .inline-icon {
+            width: 1em;
+            height: 1em;
+            vertical-align: -0.15em;
+            margin: 0 0.15em;
+            display: inline-block;
+            flex: none;
+        }
+
+        .floating-whisper .inline-icon {
+            width: 1.1em;
+            height: 1.1em;
+            margin-left: 0.35em;
+            filter: drop-shadow(0 0 6px rgba(244, 172, 183, 0.85));
+        }
+
+        .congrats-text .inline-icon {
+            width: 1.1em;
+            height: 1.1em;
+            margin-left: 0.35em;
+            color: var(--accent-rose);
+            filter: drop-shadow(0 0 8px rgba(244, 172, 183, 0.8));
+        }
+
+        .finale-actions {
+            margin-top: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: opacity 0.9s ease 1.05s, transform 0.9s ease 1.05s;
+        }
+
+        .pill-btn {
+            padding: 10px 20px;
+            border-radius: 999px;
+            background: rgba(62, 27, 31, 0.48);
+            border: 1px solid rgba(244, 172, 183, 0.34);
+            color: var(--accent-color);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: border-color 0.25s ease, color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease, opacity 0.25s ease;
+        }
+
+        .pill-btn svg {
+            width: 14px;
+            height: 14px;
+            stroke-width: 1.75;
+            flex: none;
+        }
+
+        .pill-btn.is-cooling {
+            opacity: 0.42;
+            pointer-events: none;
+            box-shadow: none;
+        }
+
+        .pill-btn:hover {
+            border-color: var(--accent-rose);
+            color: var(--accent-bright);
+            box-shadow: 0 0 20px rgba(244, 172, 183, 0.32);
+        }
+
+        .pill-btn:active {
+            transform: scale(0.94);
+        }
+
+        .pill-btn.heart-btn {
+            padding: 10px 15px;
+            color: var(--accent-rose);
+            border-color: rgba(244, 172, 183, 0.5);
+            box-shadow: 0 0 14px rgba(244, 172, 183, 0.16);
+        }
+
+        .pill-btn.heart-btn:hover {
+            color: #FFFFFF;
+            box-shadow: 0 0 24px rgba(244, 172, 183, 0.55);
+        }
+
+        .acrostic-stage.is-complete .finale-divider {
+            transform: scaleX(1);
+            opacity: 1;
+        }
+
+        .acrostic-stage.is-complete .finale-meta {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .acrostic-stage.is-complete .finale-actions {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Плавная анимация исчезновения финала при нажатии "Повторить" */
+        .acrostic-stage.is-exiting .acrostic-phrase {
+            animation: none;
+            pointer-events: none;
+            opacity: 0;
+            transform: scale(0.9) translateY(-16px);
+            filter: blur(12px);
+        }
+
+        .acrostic-stage.is-exiting .finale-divider {
+            transform: scaleX(0);
+            opacity: 0;
+            transition: transform 0.48s ease 0s, opacity 0.48s ease 0s;
+        }
+
+        .acrostic-stage.is-exiting .finale-meta {
+            opacity: 0;
+            transform: translateY(-8px);
+            transition: opacity 0.42s ease 0s, transform 0.42s ease 0s;
+        }
+
+        .acrostic-stage.is-exiting .finale-actions {
+            opacity: 0;
+            transform: translateY(8px);
+            pointer-events: none;
+            transition: opacity 0.35s ease 0s, transform 0.35s ease 0s;
+        }
+
+        /* Всплывающие нежные шёпоты при двойном тапе или удержании */
+        .floating-whisper {
+            position: fixed;
+            z-index: 15;
+            pointer-events: none;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(11px, 3vw, 13px);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            white-space: nowrap;
+            color: var(--accent-bright);
+            text-shadow: 0 0 10px rgba(244, 172, 183, 0.9), 0 0 24px rgba(244, 172, 183, 0.45);
+            transform: translate(-50%, -50%);
+            animation: whisperFloat 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes whisperFloat {
+            0% { opacity: 0; transform: translate(-50%, -30%) scale(0.86); filter: blur(4px); }
+            18% { opacity: 1; transform: translate(-50%, -65%) scale(1); filter: blur(0); }
+            72% { opacity: 0.95; transform: translate(-50%, -125%) scale(1); filter: blur(0); }
+            100% { opacity: 0; transform: translate(-50%, -175%) scale(0.96); filter: blur(5px); }
+        }
+
+        /* Летящие буквы */
+        .flying-letter {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 20;
+            font-family: 'JetBrains Mono', monospace;
+            font-weight: 600;
+            color: #FFFFFF;
+            pointer-events: none;
+            will-change: transform;
+            text-shadow:
+                0 0 12px #FFFFFF,
+                0 0 28px var(--accent-rose),
+                0 0 54px rgba(244, 172, 183, 0.95);
+        }
+
+        /* =========================================================
+           СТАРТОВЫЙ ЭКРАН
+           ========================================================= */
+        .start-screen {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            padding: 44px 34px 38px;
+            border-radius: 24px;
+            background: linear-gradient(180deg, rgba(48, 14, 16, 0.44) 0%, rgba(28, 6, 7, 0.58) 100%);
+            border: 1px solid var(--border-subtle);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 240, 243, 0.08);
+            backdrop-filter: blur(12px);
+            text-align: center;
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                        filter 0.7s ease;
+        }
+
+        .start-screen.is-hiding {
+            opacity: 0;
+            transform: scale(0.9) translateY(-12px);
+            filter: blur(10px);
+            pointer-events: none;
+        }
+
+        .start-screen.is-entering {
+            opacity: 0;
+            transform: scale(0.92) translateY(20px);
+            filter: blur(10px);
+            transition: none;
+            pointer-events: none;
+        }
+
+        .start-screen.is-gone {
+            display: none;
+        }
+
+        .start-title {
+            font-size: clamp(22px, 6.4vw, 34px);
+            letter-spacing: 3.5px;
+            text-transform: uppercase;
+            color: var(--accent-bright);
+            text-shadow: 0 0 22px rgba(244, 172, 183, 0.5);
+            font-weight: 500;
+            line-height: 1.2;
+        }
+
+        .start-subtitle {
+            font-size: clamp(12px, 3.4vw, 14px);
+            letter-spacing: 1.1px;
+            color: rgba(204, 185, 187, 0.78);
+            line-height: 1.6;
+            max-width: 320px;
+        }
+
+        .start-btn {
+            margin-top: 10px;
+            padding: 14px 34px;
+            font-size: 12px;
+            letter-spacing: 2.8px;
+        }
+
+        /* =========================================================
+           ЗАГАДКА
+           ========================================================= */
+        .riddle-text {
+            font-size: clamp(12.5px, 3.7vw, 15.5px);
+            line-height: 1.65;
+            color: rgba(255, 240, 243, 0.94);
+            text-align: center;
+            max-width: 340px;
+            min-height: 4.95em;
+            letter-spacing: 0.2px;
+            text-shadow: 0 0 10px rgba(244, 172, 183, 0.22);
+            margin-top: -10px;
+            animation: riddleIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+
+        @keyframes riddleIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* =========================================================
+           СОСТОЯНИЯ ЯЧЕЕК
+           ========================================================= */
+        .digit-box.is-locked {
+            opacity: 0.32;
+            border-color: rgba(204, 185, 187, 0.18);
+            background: linear-gradient(160deg, rgba(36, 10, 12, 0.6) 0%, rgba(24, 6, 7, 0.85) 100%);
+            pointer-events: none;
+        }
+
+        .digit-box.is-current {
+            border-color: var(--accent-rose);
+            box-shadow: 0 0 26px rgba(244, 172, 183, 0.32), 0 10px 26px rgba(0, 0, 0, 0.45);
+            animation: currentPulse 2.2s ease-in-out infinite;
+        }
+
+        @keyframes currentPulse {
+            0%, 100% { box-shadow: 0 0 22px rgba(244, 172, 183, 0.26), 0 10px 26px rgba(0, 0, 0, 0.45); }
+            50%      { box-shadow: 0 0 34px rgba(244, 172, 183, 0.52), 0 10px 26px rgba(0, 0, 0, 0.45); }
+        }
+
+        .digit-box.is-solved {
+            opacity: 1;
+            border-color: rgba(244, 172, 183, 0.72);
+            color: var(--accent-bright);
+            text-shadow: 0 0 14px rgba(244, 172, 183, 0.72);
+            background: linear-gradient(160deg, rgba(244, 172, 183, 0.16) 0%, rgba(60, 18, 22, 0.92) 100%);
+        }
+
+        .digit-box.is-error {
+            border-color: var(--error-color);
+            box-shadow: 0 0 22px rgba(255, 92, 108, 0.4);
+            color: #ffb3ba;
+            animation: shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+        }
+
+        /* =========================================================
+           МИНИ-ОКНО С ПОЗДРАВЛЕНИЕМ
+           ========================================================= */
+        .congrats-modal {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: rgba(16, 3, 2, 0.55);
+            backdrop-filter: blur(6px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease;
+        }
+
+        .congrats-modal.is-active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .congrats-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            padding: 32px 36px 28px;
+            border-radius: 20px;
+            background: linear-gradient(180deg, rgba(48, 14, 16, 0.88) 0%, rgba(28, 6, 7, 0.94) 100%);
+            border: 1px solid rgba(244, 172, 183, 0.42);
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 240, 243, 0.1);
+            backdrop-filter: blur(14px);
+            text-align: center;
+            max-width: 360px;
+            transform: scale(0.88) translateY(14px);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .congrats-modal.is-active .congrats-card {
+            transform: scale(1) translateY(0);
+        }
+
+        .congrats-eyebrow {
+            font-size: 10px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: rgba(244, 172, 183, 0.78);
+        }
+
+        .congrats-text {
+            font-size: clamp(14px, 3.9vw, 17px);
+            letter-spacing: 0.6px;
+            color: var(--accent-bright);
+            line-height: 1.5;
+            text-shadow: 0 0 12px rgba(244, 172, 183, 0.42);
+        }
+
+        .congrats-ok {
+            padding: 12px 34px;
+            margin-top: 4px;
+            font-size: 12px;
+            letter-spacing: 2.6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="ambient-layer">
+        <div class="ambient-orb"></div>
+    </div>
+    <div class="pointer-aura" id="pointer-aura"></div>
+
+    <canvas id="fx-canvas"></canvas>
+    <div class="scanlines"></div>
+    <div class="vignette"></div>
+
+    <!-- HUD рамка -->
+    <div class="hud-frame">
+        <div class="corner tl"></div>
+        <div class="corner tr"></div>
+        <div class="corner bl"></div>
+        <div class="corner br"></div>
+
+        <div class="hud-top">
+            <div class="status-pill">
+            </div>
+            <div class="hud-controls">
+                <button class="icon-btn" id="wish-star-btn" type="button" aria-label="Загадать желание" title="Запустить звезду">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 3l-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+                        <path d="M5 3v4"/>
+                        <path d="M19 17v4"/>
+                        <path d="M3 5h4"/>
+                        <path d="M17 19h4"/>
+                    </svg>
+                </button>
+                <button class="icon-btn" id="sound-toggle" type="button" aria-label="Переключить звук" title="Звук">
+                    <svg id="sound-on-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>
+                        <path d="M16 9a5 5 0 0 1 0 6"/>
+                        <path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>
+                    </svg>
+                    <svg id="sound-off-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" style="display:none;" aria-hidden="true">
+                        <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/>
+                        <line x1="22" x2="16" y1="9" y2="15"/>
+                        <line x1="16" x2="22" y1="9" y2="15"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <main class="stage">
+        <!-- Тонкие декоративные кольца за блоком кода -->
+        <div class="vault-rings" id="vault-rings" aria-hidden="true">
+            <div class="ring"></div>
+            <div class="ring inner"></div>
+        </div>
+
+        <!-- 0. Стартовый экран -->
+        <section class="start-screen" id="start-screen">
+            <div class="code-eyebrow">[ СЕКРЕТНЫЙ ДОСТУП ]</div>
+            <div class="start-title" id="start-title"></div>
+            <div class="start-subtitle" id="start-subtitle"></div>
+            <button class="pill-btn start-btn" id="start-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10"/>
+                    <polygon points="10 8 16 12 10 16 10 8"/>
+                </svg>
+                <span id="start-btn-label"></span>
+            </button>
+        </section>
+
+        <!-- 1. Ввод кода -->
+        <div class="code-tilt-wrap" id="code-tilt-wrap">
+            <section class="code-screen is-gone" id="code-screen">
+                <div class="code-eyebrow">[ СЕКРЕТНЫЙ ДОСТУП ]</div>
+                <div class="prompt-label" id="prompt-label"></div>
+                <div class="riddle-text" id="riddle-text"></div>
+
+                <div class="digits-row" id="digits-row"></div>
+                <div class="progress-dots" id="progress-dots" aria-hidden="true"></div>
+
+                <div class="hint-caption" id="hint-caption">Ожидание ключа...</div>
+            </section>
+        </div>
+
+        <!-- 2. Слово "ВЕРНО" -->
+        <section class="status-screen" id="status-screen" aria-live="polite">
+            <div class="status-word">
+                <span id="status-text"></span><span class="cursor" id="status-cursor"></span>
+            </div>
+        </section>
+
+        <!-- 3. Стих -->
+        <section class="poem-screen" id="poem-screen" aria-live="polite">
+            <div class="poem-box" id="poem-box"></div>
+        </section>
+    </main>
+
+    <!-- 4. Финальное предложение из первых букв -->
+    <section class="acrostic-stage" id="acrostic-stage" aria-live="polite">
+        <div class="acrostic-phrase" id="acrostic-phrase"></div>
+        <div class="finale-divider"></div>
+        <div class="finale-meta" id="finale-meta"></div>
+        <div class="finale-actions">
+            <button class="pill-btn heart-btn" id="heart-shower-btn" type="button" aria-label="Запустить искры любви" title="Ещё магии">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+                </svg>
+            </button>
+            <button class="pill-btn" id="replay-btn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+                <span>Повторить</span>
+            </button>
+        </div>
+    </section>
+
+    <div class="congrats-modal" id="congrats-modal" aria-live="polite">
+        <div class="congrats-card">
+            <div class="congrats-eyebrow">[ ВЕРНО ]</div>
+            <div class="congrats-text" id="congrats-text"></div>
+            <button class="pill-btn congrats-ok" id="congrats-ok-btn" type="button">ОК</button>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           ⚙️ НАСТРОЙКИ — МЕНЯЙ СТИХ, МАКЕТ, КОД И ШЁПОТЫ ПРЯМО ЗДЕСЬ
+           ===================================================================== */
+        const CONFIG = {
+            // 1. Заветный код (любое количество цифр, блоки создадутся сами)
+            secretCode: '197',
+
+            // 2. Тексты интерфейса
+            promptText: '> Введите 3 заветные цифры',
+            successWord: 'УМНИЦА',
+            finaleSubtitle: 'Скрытое послание раскрыто',
+
+            // 2.1. Стартовый экран
+            startTitle: 'Тайный контур',
+            startSubtitle: 'Три загадки. Три цифры. Одно послание.',
+            startButton: 'Начать',
+
+            // 2.2. Загадки для каждой цифры (по порядку)
+            //      answer — необязателен: если не указан, берётся цифра из secretCode
+            riddles: [
+                {
+                    text: 'Я — начало всех начал, единица без пары. Меня не делит ни одно число, кроме меня самого. Что я за число?',
+                    congrats: 'Первая цифра на месте! {star}'
+                },
+                {
+                    text: 'Я — последнее из однозначных, старше всех своих братьев. Перевернёшь меня — и я стану шестёркой. Кто я?',
+                    congrats: 'Верно! Ты на верном пути {heart}'
+                },
+                {
+                    text: 'Сколько дней в неделе и цветов у радуги? Я — счастливое число. Что я?',
+                    congrats: 'Последняя цифра разгадана! {star}'
+                }
+            ],
+
+            // 3. СТИХ — просто вставь строки как обычный текст
+            poem: `
+                Яркий свет струится в небе голубом,
+                Ласковый рассвет играет за окном.
+                Юный ветер нежно шепчет о любви,
+                Бережно храню в душе мечты твои.
+                Лучше всех на свете ты, родная,
+                Юная и нежная, земная.
+                Тихо звёзды зажигаются в ночи,
+                Еле слышно кто-то шепчет: «Не молчи».
+                Берегу в душе тепло и яркий свет,
+                Ярче всех на этом свете твой портрет.
+                Сердце бьётся в такт с тобой одним,
+                Окрылён я чувством молодым.
+                Фея нежности, сияй, люби,
+                Искренне тебе шепчу: «Живи».
+                Я люблю тебя, София!
+            `,
+
+            // 4. МАКЕТ ФИНАЛЬНОЙ ФРАЗЫ:
+            //    X / Х  — место для очередной первой буквы строки
+            //    пробел — разделяет слова
+            //    перенос строки — финал в несколько строк
+            //    знаки (, ! ♥ —) — проявятся сами на своих местах
+            layout: `
+                X XXXXX XXXX XXXXX
+            `,
+
+            // 5. Милые фразы-шёпоты (всплывают при удержании пальца, двойном тапе или клике на ♥)
+            whispers: [
+                'Ты — мой космос {star}',
+                'Самая родная {heart}',
+                'Сияй всегда {star}',
+                'С днём рождения {heart}',
+                'Лучшая на свете {star}',
+                'Моё сердце с тобой {heart}',
+                'Ты — волшебство {star}',
+                'Бесконечно люблю {heart}'
+            ]
+        };
+
+        /* =====================================================================
+           ДАЛЬШЕ НИЧЕГО МЕНЯТЬ НЕ НУЖНО
+           ===================================================================== */
+        const SECRET_CODE = String(CONFIG.secretCode).replace(/\D/g, '') || '197';
+        const SUCCESS_WORD = CONFIG.successWord || 'ВЕРНО';
+        const POEM_LINES = CONFIG.poem
+            .split('\n')
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0);
+        const WHISPERS = Array.isArray(CONFIG.whispers) ? CONFIG.whispers.filter(Boolean) : [];
+        const RIDDLES = Array.isArray(CONFIG.riddles) ? CONFIG.riddles : [];
+
+        // Инлайн-иконки для текста (замена ✦ и ♥)
+        const INLINE_ICONS = {
+            star: '<svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>',
+            heart: '<svg class="inline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>'
+        };
+
+        function renderInlineIcons(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/\{star\}/g, INLINE_ICONS.star)
+                .replace(/\{heart\}/g, INLINE_ICONS.heart);
+        }
+
+        const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        function vibrate(pattern) {
+            try {
+                if (navigator.vibrate) navigator.vibrate(pattern);
+            } catch (_) {}
+        }
+
+        /* =========================================================
+           1. ПРОЦЕДУРНЫЙ ЗВУК (Web Audio API: арфа, колокольчики)
+           ========================================================= */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.lastHarpTime = 0;
+                this.harpIndex = 0;
+                // Нежная пентатоника (любая последовательность звучит красиво)
+                this.harpScale = [392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51];
+            }
+
+            unlock() {
+                if (!this.enabled) return;
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === 'suspended') {
+                        this.ctx.resume();
+                    }
+                } catch (_) {}
+            }
+
+            playTone(freq, duration = 0.14, type = 'sine', volume = 0.045, delay = 0) {
+                if (!this.enabled || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime + delay;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = type;
+                    osc.frequency.setValueAtTime(freq, now);
+
+                    gain.gain.setValueAtTime(0.0001, now);
+                    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + duration + 0.02);
+                } catch (_) {}
+            }
+
+            playHarpGlide(yNorm = 0.5) {
+                if (!this.enabled || !this.ctx) return;
+                const now = performance.now();
+                if (now - this.lastHarpTime < 92) return;
+                this.lastHarpTime = now;
+
+                const idxFromY = Math.floor((1 - Math.max(0, Math.min(1, yNorm))) * (this.harpScale.length - 1));
+                const idx = Math.max(0, Math.min(this.harpScale.length - 1, idxFromY));
+                this.playTone(this.harpScale[idx], 0.55, 'sine', 0.022);
+            }
+
+            playHeartBloom() {
+                this.unlock();
+                [392.0, 493.88, 587.33, 783.99, 987.77].forEach((f, i) => {
+                    this.playTone(f, 1.15, 'sine', 0.032, i * 0.045);
+                });
+            }
+
+            playWishStar() {
+                this.unlock();
+                [1046.5, 1318.51, 1567.98].forEach((f, i) => {
+                    this.playTone(f, 0.65, 'sine', 0.025, i * 0.06);
+                });
+            }
+
+            playLetterChime(idx) {
+                this.unlock();
+                const freq = this.harpScale[idx % this.harpScale.length];
+                this.playTone(freq, 0.85, 'sine', 0.04);
+                this.playTone(freq * 1.5, 0.55, 'triangle', 0.014, 0.02);
+            }
+
+            playDigit(idx) {
+                this.unlock();
+                const freqs = [523.25, 659.25, 783.99, 880.0, 987.77];
+                this.playTone(freqs[idx % freqs.length], 0.14, 'triangle', 0.055);
+            }
+
+            playError() {
+                this.unlock();
+                this.playTone(190, 0.18, 'sawtooth', 0.035, 0);
+                this.playTone(150, 0.24, 'sawtooth', 0.035, 0.11);
+            }
+
+            playUnlock() {
+                this.unlock();
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+                    this.playTone(f, 0.75, 'sine', 0.055, i * 0.07);
+                });
+            }
+
+            playReset() {
+                this.unlock();
+                [783.99, 659.25, 523.25].forEach((f, i) => {
+                    this.playTone(f, 0.45, 'sine', 0.035, i * 0.08);
+                });
+            }
+
+            playTypeTick(heavy = false) {
+                if (!this.enabled || !this.ctx) return;
+                const base = heavy ? 680 : 880;
+                const jitter = Math.random() * 160 - 80;
+                this.playTone(base + jitter, heavy ? 0.055 : 0.035, 'triangle', heavy ? 0.028 : 0.016);
+            }
+
+            playEraseTick() {
+                if (!this.enabled || !this.ctx) return;
+                this.playTone(460 + Math.random() * 50, 0.04, 'sine', 0.018);
+            }
+
+            playIgnite(step) {
+                const scale = [392.0, 440.0, 493.88, 523.25, 587.33, 659.25, 739.99, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+                this.playTone(scale[step % scale.length], 0.45, 'sine', 0.042);
+            }
+
+            playLand(step) {
+                const chord = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5, 1174.66, 1318.51];
+                this.playTone(chord[step % chord.length], 0.55, 'triangle', 0.032);
+            }
+
+            playFinale() {
+                const notes = [261.63, 329.63, 392.0, 493.88, 659.25, 783.99, 1046.5];
+                notes.forEach((f, i) => {
+                    this.playTone(f, 2.3, 'sine', 0.04, i * 0.055);
+                });
+            }
+
+            // ===== Фоновая мелодия для фазы стиха =====
+            _poemMelody = [
+                // Такт 1 (F):   A4  C5  F5  E5   — Fmaj7, тёплый, обволакивающий
+                440.00, 523.25, 698.46, 659.25,
+                // Такт 2 (C/E): D5  C5  A4  C5   — C6, воздушный, светлый
+                587.33, 523.25, 440.00, 523.25,
+                // Такт 3 (Dm):  F5  E5  D5  A4   — Dm9, лёгкая грусть
+                698.46, 659.25, 587.33, 440.00,
+                // Такт 4 (Bb):  Bb4 D5  F5  D5   — Bb, тепло, уют
+                466.16, 587.33, 698.46, 587.33,
+                // Такт 5 (F):   C5  F5  A5  G5   — Fadd9, кульминация, полёт
+                523.25, 698.46, 880.00, 783.99,
+                // Такт 6 (C):   G5  E5  C5  E5   — C, спуск, умиротворение
+                783.99, 659.25, 523.25, 659.25,
+                // Такт 7 (Bb):  D5  F5  D5  Bb4  — Bb, нежность
+                587.33, 698.46, 587.33, 466.16,
+                // Такт 8 (C):   C5  E5  G5  C5   — C, мягкое возвращение к началу
+                523.25, 659.25, 783.99, 523.25
+            ];
+
+            _poemChords = [
+                { bass: 87.31,  pad: [174.61, 220.00, 261.63, 349.23] }, // F:   F2 | F3 A3 C4 F4
+                { bass: 82.41,  pad: [164.81, 196.00, 261.63, 329.63] }, // C/E: E2 | E3 G3 C4 E4
+                { bass: 73.42,  pad: [146.83, 174.61, 220.00, 293.66] }, // Dm:  D2 | D3 F3 A3 D4
+                { bass: 58.27,  pad: [116.54, 174.61, 233.08, 293.66] }, // Bb:  Bb1| Bb2 F3 Bb3 D4
+                { bass: 87.31,  pad: [174.61, 220.00, 261.63, 349.23] }, // F:   F2 | F3 A3 C4 F4
+                { bass: 65.41,  pad: [130.81, 196.00, 261.63, 329.63] }, // C:   C2 | C3 G3 C4 E4
+                { bass: 58.27,  pad: [116.54, 174.61, 233.08, 293.66] }, // Bb:  Bb1| Bb2 F3 Bb3 D4
+                { bass: 65.41,  pad: [130.81, 196.00, 261.63, 329.63] }  // C:   C2 | C3 G3 C4 E4
+            ];
+
+            playPoemNote(step) {
+                if (!this.enabled || !this.ctx) return;
+                const total = this._poemMelody.length;
+                const idx = ((step % total) + total) % total;
+                const freq = this._poemMelody[idx];
+
+                // ── Музыкальная шкатулка: чистый тон + обертоны + мягкое эхо ──
+                this.playTone(freq, 1.8, 'sine', 0.026);                    // основа
+                this.playTone(freq * 2, 1.25, 'sine', 0.007, 0.008);        // октава (звон)
+                this.playTone(freq * 3, 0.75, 'sine', 0.0025, 0.016);       // квинта (стекло)
+                this.playTone(freq, 0.65, 'triangle', 0.010, 0);            // тело (тепло)
+                this.playTone(freq, 1.25, 'sine', 0.008, 0.30);             // эхо (пространство)
+
+                // ── На границе такта (каждые 4 шага) — гармоническая подложка ──
+                if (idx % 4 === 0) {
+                    const barIdx = Math.floor(idx / 4);
+                    const chord = this._poemChords[barIdx];
+                    if (chord) {
+                        // Глубокий бас — фундамент, очень мягко
+                        this.playTone(chord.bass, 3.6, 'sine', 0.028, 0);
+                        // Аккорд-пэд: медленное «раскрытие» нот, как дыхание
+                        for (let i = 0; i < chord.pad.length; i++) {
+                            const vol = Math.max(0.005, 0.015 - i * 0.002);
+                            this.playTone(chord.pad[i], 3.4, 'sine', vol, 0.02 + i * 0.045);
+                        }
+                        // Высокие искорки — как звёздочки на небе
+                        const top = chord.pad[chord.pad.length - 1];
+                        this.playTone(top * 2, 1.5, 'sine', 0.006, 0.08);
+                        this.playTone(top * 3, 1.0, 'sine', 0.003, 0.16);
+                    }
+                }
+            }
+
+            startPoemTheme() {
+                if (!this.enabled || !this.ctx || this._poemThemeTimer) return;
+                this._poemThemeStep = 0;
+                const tick = () => {
+                    if (!this.enabled || !this.ctx) return;
+                    this.playPoemNote(this._poemThemeStep);
+                    this._poemThemeStep++;
+                };
+                tick();
+                this._poemThemeTimer = setInterval(tick, 720);
+            }
+
+            stopPoemTheme() {
+                if (this._poemThemeTimer) {
+                    clearInterval(this._poemThemeTimer);
+                    this._poemThemeTimer = null;
+                }
+            }
+        }
+
+        const sound = new SoundEngine();
+
+        /* =========================================================
+           2. ВСПЛЫВАЮЩИЕ ШЁПОТЫ
+           ========================================================= */
+        let whisperCursor = 0;
+        const whisperHistory = []; // { x, y, until } — чтобы шёпоты не ложились друг на друга
+
+        function clampValue(v, min, max) {
+            return Math.max(min, Math.min(max, v));
+        }
+
+        function cleanupWhisperHistory(now = performance.now()) {
+            for (let i = whisperHistory.length - 1; i >= 0; i--) {
+                if (whisperHistory[i].until <= now) whisperHistory.splice(i, 1);
+            }
+        }
+
+        // Ищет свободное место с учётом реального bbox текста, строго вне поля
+        function findWhisperSpot(anchorX, anchorY, w = 200, h = 30) {
+            const field = fx ? fx.getWorkingAreaRect() : null;
+            const halfW = Math.max(60, w / 2);
+            const halfH = Math.max(16, h / 2);
+            const screenPad = 16;
+
+            const minX = halfW + screenPad;
+            const maxX = Math.max(minX + 1, window.innerWidth - halfW - screenPad);
+            const minY = halfH + screenPad + 20;
+            const maxY = Math.max(minY + 1, window.innerHeight - halfH - screenPad - 20);
+
+            const hasAnchor = Number.isFinite(anchorX) && Number.isFinite(anchorY);
+
+            // Текст пересекает защитное поле? (учитываем весь bbox, а не точку)
+            const overlapsField = (cx, cy) => {
+                if (!field) return false;
+                return !(
+                    cx + halfW < field.left ||
+                    cx - halfW > field.right ||
+                    cy + halfH < field.top ||
+                    cy - halfH > field.bottom
+                );
+            };
+
+            const minDistanceTo = (x, y) => {
+                let minDist = Infinity;
+                for (const wh of whisperHistory) {
+                    const d = Math.hypot(wh.x - x, wh.y - y);
+                    if (d < minDist) minDist = d;
+                }
+                return minDist;
+            };
+
+            // 1. Прямо над якорем
+            if (hasAnchor) {
+                const directX = clampValue(anchorX, minX, maxX);
+                const directY = clampValue(anchorY - 26, minY, maxY);
+                if (!overlapsField(directX, directY) && minDistanceTo(directX, directY) > 210) {
+                    return { x: directX, y: directY };
+                }
+            }
+
+            let best = null;
+            let bestDist = -1;
+            let fallback = null;
+            const attempts = hasAnchor ? 40 : 90;
+
+            for (let i = 0; i < attempts; i++) {
+                let x, y;
+
+                if (hasAnchor) {
+                    const ang = Math.random() * Math.PI * 2;
+                    const rad = 110 + Math.random() * 200;
+                    x = clampValue(anchorX + Math.cos(ang) * rad, minX, maxX);
+                    y = clampValue(anchorY + Math.sin(ang) * rad * 0.75 - 20, minY, maxY);
+                } else {
+                    x = minX + Math.random() * Math.max(1, maxX - minX);
+                    y = minY + Math.random() * Math.max(1, maxY - minY);
+                }
+
+                if (!fallback) fallback = { x, y };
+                if (overlapsField(x, y)) continue;
+
+                const dist = minDistanceTo(x, y);
+                if (dist > bestDist) {
+                    bestDist = dist;
+                    best = { x, y };
+                }
+                if (dist > 230) break;
+            }
+
+            if (best) return best;
+
+            // 2. Углы экрана
+            const corners = [
+                { x: minX, y: minY },
+                { x: maxX, y: minY },
+                { x: minX, y: maxY },
+                { x: maxX, y: maxY }
+            ];
+            for (const c of corners) {
+                if (!overlapsField(c.x, c.y)) return c;
+            }
+
+            // 3. Выталкиваем центр из поля через API канваса
+            if (fx && field) {
+                const safe = fx.pushOutOfWorkingArea(
+                    clampValue(anchorX || window.innerWidth / 2, minX, maxX),
+                    clampValue(anchorY || window.innerHeight / 2, minY, maxY)
+                );
+                return {
+                    x: clampValue(safe.x, minX, maxX),
+                    y: clampValue(safe.y, minY, maxY)
+                };
+            }
+
+            return fallback || { x: minX, y: minY };
+        }
+
+        function spawnWhisper(anchorX, anchorY) {
+            if (!WHISPERS.length) return;
+
+            const now = performance.now();
+            cleanupWhisperHistory(now);
+
+            const text = WHISPERS[whisperCursor % WHISPERS.length];
+            whisperCursor++;
+
+            // Создаём за кадром, чтобы измерить реальные габариты текста
+            const el = document.createElement('div');
+            el.className = 'floating-whisper';
+            el.innerHTML = renderInlineIcons(text);
+            el.style.visibility = 'hidden';
+            el.style.left = '0px';
+            el.style.top = '0px';
+            document.body.appendChild(el);
+
+            const rect = el.getBoundingClientRect();
+            const w = rect.width || 200;
+            const h = rect.height || 30;
+
+            const spot = findWhisperSpot(anchorX, anchorY, w, h);
+            whisperHistory.push({ x: spot.x, y: spot.y, until: now + 2700 });
+
+            el.style.left = `${spot.x}px`;
+            el.style.top = `${spot.y}px`;
+            el.style.visibility = 'visible';
+
+            setTimeout(() => el.remove(), 2500);
+        }
+
+        // Задержка для кнопок: защита от спама + визуальный отклик
+        function bindCooldownButton(btn, cooldownMs, action) {
+            if (!btn) return;
+            let locked = false;
+
+            btn.addEventListener('click', () => {
+                if (locked) return;
+                locked = true;
+                btn.classList.add('is-cooling');
+                btn.setAttribute('aria-disabled', 'true');
+                action();
+
+                setTimeout(() => {
+                    locked = false;
+                    btn.classList.remove('is-cooling');
+                    btn.removeAttribute('aria-disabled');
+                }, cooldownMs);
+            });
+        }
+
+        /* =========================================================
+           3. CANVAS-ДВИЖОК:
+              - Шёлковая звёздная лента при вождении пальцем/мышью
+              - Магнитные созвездия, тянущиеся к пальцу
+              - Расцветающее сердце из искр при удержании или двойном тапе
+              - Падающие звёзды
+              - Нежный салют из звёздных сердечек в финале
+           ========================================================= */
+        class FxCanvas {
+            constructor(canvas, auraEl) {
+                this.canvas = canvas;
+                this.auraEl = auraEl;
+                this.ctx = canvas.getContext('2d');
+                this.w = 0;
+                this.h = 0;
+                this.dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+                this.ambient = [];
+                this.sparks = [];
+                this.waves = [];
+                this.ribbon = [];
+                this.shootingStars = [];
+                this.finaleMode = false;
+
+                // Состояние указателя
+                this.pointer = {
+                    active: false,
+                    down: false,
+                    x: -999,
+                    y: -999,
+                    lastX: -999,
+                    lastY: -999,
+                    downX: 0,
+                    downY: 0,
+                    downTime: 0,
+                    moved: false,
+                    holdOriginUI: false,
+                    holdProgress: 0,
+                    bloomedOnHold: false
+                };
+
+                this.lastTapTime = 0;
+                this.lastTapX = 0;
+                this.lastTapY = 0;
+                this.nextShootingStarAt = performance.now() + 5500;
+                this._lastBloomTime = 0;
+
+                this.resize();
+                this.initAmbient();
+                this.bindEvents();
+                this.loop();
+            }
+
+            resize() {
+                this.w = window.innerWidth;
+                this.h = window.innerHeight;
+                this.canvas.width = Math.floor(this.w * this.dpr);
+                this.canvas.height = Math.floor(this.h * this.dpr);
+                this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+            }
+
+            initAmbient() {
+                const count = Math.min(84, Math.max(46, Math.floor((this.w * this.h) / 13200)));
+                this.ambient = [];
+                for (let i = 0; i < count; i++) {
+                    this.ambient.push({
+                        x: Math.random() * this.w,
+                        y: Math.random() * this.h,
+                        r: Math.random() * 1.7 + 0.55,
+                        vx: (Math.random() - 0.5) * 0.16,
+                        vy: -(Math.random() * 0.24 + 0.06),
+                        phase: Math.random() * Math.PI * 2,
+                        twinkleSpeed: Math.random() * 0.024 + 0.01,
+                        hue: Math.random() > 0.35 ? '244, 172, 183' : '255, 240, 243'
+                    });
+                }
+            }
+
+            isUIElement(target) {
+                return Boolean(target && target.closest && target.closest('input, button, .target-char'));
+            }
+
+            bindEvents() {
+                window.addEventListener('resize', () => {
+                    this.resize();
+                    this.initAmbient();
+                });
+
+                window.addEventListener('pointerdown', (e) => {
+                    sound.unlock();
+                    const isUI = this.isUIElement(e.target);
+                    const inField = this.isPointInWorkingArea(e.clientX, e.clientY);
+
+                    this.pointer.active = true;
+                    this.pointer.down = true;
+                    this.pointer.x = e.clientX;
+                    this.pointer.y = e.clientY;
+                    this.pointer.lastX = e.clientX;
+                    this.pointer.lastY = e.clientY;
+                    this.pointer.downX = e.clientX;
+                    this.pointer.downY = e.clientY;
+                    this.pointer.downTime = performance.now();
+                    this.pointer.moved = false;
+                    // Блокируем ВСЕ эффекты (burst, удержание, двойной тап) внутри поля и на UI
+                    this.pointer.holdOriginUI = isUI || inField;
+                    this.pointer.holdProgress = 0;
+                    this.pointer.bloomedOnHold = false;
+                    this.pointer.holdSafeX = undefined;
+                    this.pointer.holdSafeY = undefined;
+
+                    this.moveAura(e.clientX, e.clientY, true);
+
+                    if (!this.pointer.holdOriginUI) {
+                        this.ribbon.push({ x: e.clientX, y: e.clientY, life: 1, breakBefore: true });
+                        this.burst(e.clientX, e.clientY, 8, 1.8, 0.7);
+                        this.shockwave(e.clientX, e.clientY, 54, '244, 172, 183', 0.42);
+                    }
+                }, { passive: true });
+
+                window.addEventListener('pointermove', (e) => {
+                    const x = e.clientX;
+                    const y = e.clientY;
+
+                    if (!this.pointer.active) {
+                        this.pointer.lastX = x;
+                        this.pointer.lastY = y;
+                    }
+
+                    const dx = x - this.pointer.lastX;
+                    const dy = y - this.pointer.lastY;
+                    const stepDist = Math.hypot(dx, dy);
+
+                    this.pointer.active = true;
+                    this.pointer.x = x;
+                    this.pointer.y = y;
+
+                    this.moveAura(x, y, true);
+                    updateParallax(x, y);
+
+                    if (this.pointer.down) {
+                        const distFromDown = Math.hypot(x - this.pointer.downX, y - this.pointer.downY);
+                        if (distFromDown > 14) {
+                            this.pointer.moved = true;
+                            this.pointer.holdProgress = 0;
+                        }
+                    }
+
+                    // Шёлковый звёздный шлейф при вождении (на телефоне при свайпе, на ПК при движении/зажатии)
+                    const isDrawing = this.pointer.down || e.pointerType === 'mouse';
+                    if (isDrawing && stepDist > 3) {
+                        const rich = this.pointer.down;
+
+                        // Заполняем промежуточные точки для идеально плавной ленты
+                        if (stepDist > 18) {
+                            const steps = Math.min(4, Math.floor(stepDist / 12));
+                            for (let s = 1; s < steps; s++) {
+                                const k = s / steps;
+                                this.ribbon.push({
+                                    x: this.pointer.lastX + dx * k,
+                                    y: this.pointer.lastY + dy * k,
+                                    life: rich ? 1 : 0.72,
+                                    breakBefore: false
+                                });
+                            }
+                        }
+
+                        this.ribbon.push({
+                            x,
+                            y,
+                            life: rich ? 1 : 0.75,
+                            breakBefore: stepDist > 90
+                        });
+
+                        if (this.ribbon.length > 42) {
+                            this.ribbon.splice(0, this.ribbon.length - 42);
+                        }
+
+                        // Искры и нежные мини-сердечки вдоль пути
+                        const sparkChance = rich ? 0.92 : 0.45;
+                        if (Math.random() < sparkChance) {
+                            const isHeart = rich && Math.random() < 0.14;
+                            this.addSpark({
+                                x: x + (Math.random() - 0.5) * 8,
+                                y: y + (Math.random() - 0.5) * 8,
+                                vx: dx * 0.06 + (Math.random() - 0.5) * 0.9,
+                                vy: dy * 0.06 - Math.random() * 0.7 - 0.15,
+                                r: isHeart ? (Math.random() * 2.6 + 3.4) : (Math.random() * 1.9 + 0.7),
+                                alpha: rich ? 0.95 : 0.65,
+                                decay: isHeart ? 0.015 : (0.02 + Math.random() * 0.016),
+                                color: Math.random() > 0.35 ? '244, 172, 183' : '255, 245, 247',
+                                shape: isHeart ? 'heart' : 'dot',
+                                rot: (Math.random() - 0.5) * 0.6
+                            });
+                        }
+
+                        // Мягкая арфа при вождении с зажатым пальцем/кнопкой
+                        if (rich && stepDist > 10 && !this.pointer.holdOriginUI) {
+                            sound.playHarpGlide(y / Math.max(1, this.h));
+                        }
+                    }
+
+                    this.pointer.lastX = x;
+                    this.pointer.lastY = y;
+                }, { passive: true });
+
+                const endPointer = (e) => {
+                    if (!this.pointer.down) return;
+                    const now = performance.now();
+                    const wasTap = !this.pointer.moved && !this.pointer.bloomedOnHold && !this.pointer.holdOriginUI;
+
+                    // Если удерживали достаточно долго (хотя бы 38%), распускаем сердце при отпускании
+                    if (!this.pointer.bloomedOnHold && this.pointer.holdProgress >= 0.42 && !this.pointer.holdOriginUI) {
+                        this.bloomHeart(this.pointer.x, this.pointer.y, true);
+                    } else if (wasTap) {
+                        // Проверка на двойной тап
+                        const dt = now - this.lastTapTime;
+                        const dd = Math.hypot(this.pointer.x - this.lastTapX, this.pointer.y - this.lastTapY);
+                        if (dt < 330 && dd < 38) {
+                            // Двойной тап внутри защитного поля — сердечко не запускаем
+                            if (!this.isPointInWorkingArea(this.pointer.x, this.pointer.y)) {
+                                this.bloomHeart(this.pointer.x, this.pointer.y, true);
+                            }
+                            this.lastTapTime = 0;
+                        } else {
+                            this.lastTapTime = now;
+                            this.lastTapX = this.pointer.x;
+                            this.lastTapY = this.pointer.y;
+                        }
+                    }
+
+                    this.pointer.down = false;
+                    this.pointer.holdProgress = 0;
+
+                    if (e && e.pointerType !== 'mouse') {
+                        this.pointer.active = false;
+                        this.moveAura(this.pointer.x, this.pointer.y, false);
+                        resetParallax();
+                    }
+                };
+
+                window.addEventListener('pointerup', endPointer, { passive: true });
+                window.addEventListener('pointercancel', endPointer, { passive: true });
+                window.addEventListener('pointerleave', () => {
+                    this.pointer.active = false;
+                    this.pointer.down = false;
+                    this.moveAura(0, 0, false);
+                    resetParallax();
+                });
+            }
+
+            moveAura(x, y, visible) {
+                if (!this.auraEl) return;
+                this.auraEl.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+                this.auraEl.classList.toggle('is-visible', visible);
+            }
+
+            // Прямоугольник текущей «рабочей области» (где сейчас основной контент)
+            // Прямоугольник текущей «рабочей области» — точно по видимому контенту
+            getWorkingAreaRect() {
+                const boxes = [];
+
+                const addBox = (el) => {
+                    if (!el) return;
+                    const r = el.getBoundingClientRect();
+                    if (r.width <= 0 || r.height <= 0) return;
+                    boxes.push(r);
+                };
+
+                // 0. Стартовый экран
+                const start = document.getElementById('start-screen');
+                if (start && !start.classList.contains('is-gone')) addBox(start);
+
+                // 1. Ввод кода
+                const code = document.getElementById('code-screen');
+                if (code && !code.classList.contains('is-gone')) addBox(code);
+
+                // 2. «ВЕРНО»
+                const status = document.getElementById('status-screen');
+                if (status && status.classList.contains('is-active')) {
+                    addBox(status.querySelector('.status-word') || status);
+                }
+
+                // 3. Стих (именно poem-box, а не poem-screen — тот на всю ширину)
+                const poem = document.getElementById('poem-screen');
+                if (poem && poem.classList.contains('is-active')) {
+                    addBox(document.getElementById('poem-box') || poem);
+                }
+
+                // 4. Финал — весь видимый блок (фраза + разделитель + подпись + кнопки)
+                const stage = document.getElementById('acrostic-stage');
+                if (stage && stage.classList.contains('is-complete')) {
+                    addBox(document.getElementById('acrostic-phrase'));
+                    addBox(stage.querySelector('.finale-divider'));
+                    addBox(document.getElementById('finale-meta'));
+                    addBox(stage.querySelector('.finale-actions'));
+                }
+
+                if (boxes.length === 0) return null;
+
+                let left = Infinity;
+                let top = Infinity;
+                let right = -Infinity;
+                let bottom = -Infinity;
+                for (const r of boxes) {
+                    if (r.left < left) left = r.left;
+                    if (r.top < top) top = r.top;
+                    if (r.right > right) right = r.right;
+                    if (r.bottom > bottom) bottom = r.bottom;
+                }
+
+                const pad = 40;
+                return {
+                    left: Math.max(0, left - pad),
+                    right: Math.min(window.innerWidth, right + pad),
+                    top: Math.max(0, top - pad),
+                    bottom: Math.min(window.innerHeight, bottom + pad)
+                };
+            }
+
+            // Выталкивает точку из рабочей области к ближайшему свободному краю
+            // Точка внутри защитного поля?
+            isPointInWorkingArea(x, y) {
+                const wa = this.getWorkingAreaRect();
+                if (!wa) return false;
+                return x >= wa.left && x <= wa.right && y >= wa.top && y <= wa.bottom;
+            }
+
+            // Выталкивает точку из рабочей области к ближайшему свободному краю
+            pushOutOfWorkingArea(x, y) {
+                const wa = this.getWorkingAreaRect();
+                if (!wa) return { x, y };
+
+                const margin = 110;
+                const screenPad = 40;
+
+                // Уже достаточно далеко от поля — оставляем
+                if (x <= wa.left - margin || x >= wa.right + margin ||
+                    y <= wa.top - margin || y >= wa.bottom + margin) {
+                    return {
+                        x: Math.max(screenPad, Math.min(window.innerWidth - screenPad, x)),
+                        y: Math.max(screenPad, Math.min(window.innerHeight - screenPad, y))
+                    };
+                }
+
+                const choices = [];
+
+                if (wa.left - margin >= screenPad) {
+                    choices.push({ x: wa.left - margin, y, dist: Math.abs(x - wa.left) });
+                }
+                if (wa.right + margin <= window.innerWidth - screenPad) {
+                    choices.push({ x: wa.right + margin, y, dist: Math.abs(x - wa.right) });
+                }
+                if (wa.top - margin >= screenPad) {
+                    choices.push({ x, y: wa.top - margin, dist: Math.abs(y - wa.top) });
+                }
+                if (wa.bottom + margin <= window.innerHeight - screenPad) {
+                    choices.push({ x, y: wa.bottom + margin, dist: Math.abs(y - wa.bottom) });
+                }
+
+                if (choices.length === 0) {
+                    // На узких экранах места мало — уводим в ближайший угол
+                    const toLeft = x < window.innerWidth / 2;
+                    const toTop = y < window.innerHeight / 2;
+                    return {
+                        x: toLeft ? screenPad : window.innerWidth - screenPad,
+                        y: toTop ? screenPad : window.innerHeight - screenPad
+                    };
+                }
+
+                choices.sort((a, b) => a.dist - b.dist);
+                const chosen = choices[0];
+                return {
+                    x: Math.max(screenPad, Math.min(window.innerWidth - screenPad, chosen.x)),
+                    y: Math.max(screenPad, Math.min(window.innerHeight - screenPad, chosen.y))
+                };
+            }
+
+            // Случайная точка в периферии (вне рабочей области)
+            pickPeripheralPoint() {
+                const wa = this.getWorkingAreaRect();
+                if (!wa) {
+                    return {
+                        x: this.w * (0.15 + Math.random() * 0.7),
+                        y: this.h * (0.15 + Math.random() * 0.7)
+                    };
+                }
+
+                const screenPad = 40;
+                const margin = 100 + Math.random() * 80;
+                const clampRangeX = [Math.max(screenPad, wa.left), Math.min(this.w - screenPad, wa.right)];
+                const clampRangeY = [Math.max(screenPad, wa.top), Math.min(this.h - screenPad, wa.bottom)];
+                const edges = [];
+
+                if (wa.top - margin >= screenPad) {
+                    edges.push({ vertical: false, fixed: wa.top - margin, range: clampRangeX });
+                }
+                if (wa.bottom + margin <= this.h - screenPad) {
+                    edges.push({ vertical: false, fixed: wa.bottom + margin, range: clampRangeX });
+                }
+                if (wa.left - margin >= screenPad) {
+                    edges.push({ vertical: true, fixed: wa.left - margin, range: clampRangeY });
+                }
+                if (wa.right + margin <= this.w - screenPad) {
+                    edges.push({ vertical: true, fixed: wa.right + margin, range: clampRangeY });
+                }
+
+                if (edges.length === 0) {
+                    const corners = [
+                        { x: screenPad + 20, y: screenPad + 20 },
+                        { x: this.w - screenPad - 20, y: screenPad + 20 },
+                        { x: screenPad + 20, y: this.h - screenPad - 20 },
+                        { x: this.w - screenPad - 20, y: this.h - screenPad - 20 }
+                    ];
+                    return corners[Math.floor(Math.random() * corners.length)];
+                }
+
+                const edge = edges[Math.floor(Math.random() * edges.length)];
+                if (edge.vertical) {
+                    return {
+                        x: Math.max(screenPad, Math.min(this.w - screenPad, edge.fixed)),
+                        y: Math.max(screenPad, Math.min(this.h - screenPad,
+                            edge.range[0] + Math.random() * Math.max(1, edge.range[1] - edge.range[0])))
+                    };
+                }
+                return {
+                    x: Math.max(screenPad, Math.min(this.w - screenPad,
+                        edge.range[0] + Math.random() * Math.max(1, edge.range[1] - edge.range[0]))),
+                    y: Math.max(screenPad, Math.min(this.h - screenPad, edge.fixed))
+                };
+            }
+
+            addSpark(spark) {
+                if (this.sparks.length > 340) {
+                    this.sparks.shift();
+                }
+                if (spark.bypassField === undefined) {
+                    spark.bypassField = false;
+                }
+                this.sparks.push(spark);
+            }
+
+            drawHeartPath(ctx, x, y, size, rot = 0) {
+                ctx.save();
+                ctx.translate(x, y);
+                ctx.rotate(rot);
+                ctx.beginPath();
+                const s = size * 0.55;
+                ctx.moveTo(0, s * 0.45);
+                ctx.bezierCurveTo(-s * 1.15, -s * 0.35, -s * 0.95, -s * 1.45, 0, -s * 0.65);
+                ctx.bezierCurveTo(s * 0.95, -s * 1.45, s * 1.15, -s * 0.35, 0, s * 0.45);
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            bloomHeart(cx, cy, withWhisper = true) {
+                // Задержка: не чаще одного раза в ~0.85 сек (от любого источника)
+                const now = performance.now();
+                if (now - this._lastBloomTime < 850) return;
+                this._lastBloomTime = now;
+
+                // Выталкиваем центр за пределы рабочей области — форма сердца сохраняется
+                const safe = this.pushOutOfWorkingArea(cx, cy);
+                cx = safe.x;
+                cy = safe.y;
+
+                sound.playHeartBloom();
+                vibrate([14, 30, 18]);
+
+                this.shockwave(cx, cy, 130, '244, 172, 183', 0.72);
+                this.shockwave(cx, cy, 90, '255, 240, 243', 0.6);
+
+                const count = 34;
+                const scale = Math.min(this.w, this.h) < 480 ? 3.2 : 4.1;
+
+                // Чистая форма сердца: скорости строго по кривой, без искажений
+                for (let i = 0; i < count; i++) {
+                    const t = (i / count) * Math.PI * 2;
+                    const hx = 16 * Math.pow(Math.sin(t), 3);
+                    const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                    const isMiniHeart = i % 5 === 0;
+
+                    this.addSpark({
+                        x: cx + hx * scale * 0.2,
+                        y: cy + hy * scale * 0.2,
+                        vx: hx * scale * 0.055 + (Math.random() - 0.5) * 0.25,
+                        vy: hy * scale * 0.055 - 0.2 + (Math.random() - 0.25),
+                        r: isMiniHeart ? 4.4 : (Math.random() * 1.8 + 1.1),
+                        alpha: 1,
+                        decay: 0.011 + Math.random() * 0.006,
+                        color: i % 2 === 0 ? '255, 245, 247' : '244, 172, 183',
+                        shape: isMiniHeart ? 'heart' : 'dot',
+                        rot: (Math.random() - 0.5) * 0.4
+                    });
+                }
+
+                if (withWhisper) {
+                    spawnWhisper(cx, cy);
+                }
+            }
+
+            heartShower() {
+                // Явно выбираем точку в периферии — вне рабочей области
+                const spot = this.pickPeripheralPoint();
+                this.bloomHeart(spot.x, spot.y, true);
+
+                // Восходящие сердечки — только по бокам от рабочей области
+                const wa = this.getWorkingAreaRect();
+                for (let i = 0; i < 16; i++) {
+                    let x;
+                    if (wa) {
+                        const leftRoom = wa.left > 40;
+                        const rightRoom = wa.right < this.w - 40;
+                        if (leftRoom && rightRoom) {
+                            x = Math.random() < 0.5
+                                ? Math.random() * Math.max(1, wa.left - 10)
+                                : wa.right + 10 + Math.random() * Math.max(1, this.w - wa.right - 10);
+                        } else if (leftRoom) {
+                            x = Math.random() * Math.max(1, wa.left - 10);
+                        } else if (rightRoom) {
+                            x = wa.right + 10 + Math.random() * Math.max(1, this.w - wa.right - 10);
+                        } else {
+                            x = Math.random() < 0.5 ? Math.random() * 60 : this.w - Math.random() * 60;
+                        }
+                    } else {
+                        x = Math.random() * this.w;
+                    }
+
+                    this.addSpark({
+                        x,
+                        y: this.h + 12,
+                        vx: (Math.random() - 0.5) * 1.2,
+                        vy: -(Math.random() * 2.4 + 1.5),
+                        r: Math.random() * 3.2 + 3.4,
+                        alpha: 0.9,
+                        decay: 0.007 + Math.random() * 0.005,
+                        color: Math.random() > 0.4 ? '244, 172, 183' : '255, 240, 243',
+                        shape: 'heart',
+                        rot: (Math.random() - 0.5) * 0.5
+                    });
+                }
+            }
+
+            spawnShootingStar(playSound = false) {
+                const field = this.getWorkingAreaRect();
+                let startX = Math.random() * this.w * 0.78 + this.w * 0.1;
+                let startY = Math.random() * this.h * 0.34 + 18;
+                // Пытаемся найти старт вне поля
+                for (let attempt = 0; attempt < 14; attempt++) {
+                    if (!field || startX < field.left || startX > field.right || startY < field.top || startY > field.bottom) break;
+                    startX = Math.random() * this.w * 0.78 + this.w * 0.1;
+                    startY = Math.random() * this.h * 0.34 + 18;
+                }
+                // Если так и не вышло — выталкиваем
+                if (field && startX >= field.left && startX <= field.right && startY >= field.top && startY <= field.bottom) {
+                    const safe = this.pushOutOfWorkingArea(startX, startY);
+                    startX = safe.x;
+                    startY = safe.y;
+                }
+                const angle = Math.PI * (0.14 + Math.random() * 0.16);
+                const dir = startX > this.w * 0.5 ? -1 : 1;
+                const speed = 7.5 + Math.random() * 4.5;
+
+                this.shootingStars.push({
+                    x: startX,
+                    y: startY,
+                    vx: Math.cos(angle) * speed * dir,
+                    vy: Math.sin(angle) * speed,
+                    len: 75 + Math.random() * 55,
+                    alpha: 1,
+                    decay: 0.017 + Math.random() * 0.008
+                });
+
+                if (playSound) {
+                    sound.playWishStar();
+                    this.burst(startX, startY, 10, 2.0, 0.8);
+                }
+
+                return { startX, startY };
+            }
+
+            burst(x, y, count = 14, speed = 2.6, life = 1, bypassField = false) {
+                for (let i = 0; i < count; i++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const v = (Math.random() * 0.8 + 0.25) * speed;
+                    this.addSpark({
+                        x,
+                        y,
+                        vx: Math.cos(angle) * v,
+                        vy: Math.sin(angle) * v,
+                        r: Math.random() * 2 + 0.7,
+                        alpha: 1,
+                        decay: (Math.random() * 0.018 + 0.012) / life,
+                        color: Math.random() > 0.35 ? '255, 240, 243' : '244, 172, 183',
+                        shape: 'dot',
+                        rot: 0,
+                        bypassField
+                    });
+                }
+            }
+
+            trail(x, y, bypassField = false) {
+                this.addSpark({
+                    x: x + (Math.random() - 0.5) * 4,
+                    y: y + (Math.random() - 0.5) * 4,
+                    vx: (Math.random() - 0.5) * 0.5,
+                    vy: (Math.random() - 0.5) * 0.5 + 0.15,
+                    r: Math.random() * 1.6 + 0.6,
+                    alpha: 0.9,
+                    decay: 0.028 + Math.random() * 0.018,
+                    color: Math.random() > 0.4 ? '244, 172, 183' : '255, 245, 247',
+                    shape: 'dot',
+                    rot: 0,
+                    bypassField
+                });
+            }
+
+            dustRect(rect, count = 12, vxBase = 0.25, bypassField = false) {
+                for (let i = 0; i < count; i++) {
+                    this.addSpark({
+                        x: rect.left + Math.random() * rect.width,
+                        y: rect.top + Math.random() * rect.height,
+                        vx: (Math.random() - 0.2) * 1.1 + vxBase,
+                        vy: (Math.random() - 0.5) * 0.8,
+                        r: Math.random() * 1.4 + 0.45,
+                        alpha: 0.72,
+                        decay: 0.015 + Math.random() * 0.012,
+                        color: Math.random() > 0.4 ? '204, 185, 187' : '244, 172, 183',
+                        shape: 'dot',
+                        rot: 0,
+                        bypassField
+                    });
+                }
+            }
+
+            shockwave(x, y, maxR = 260, color = '244, 172, 183', alpha = 0.75, bypassField = false) {
+                this.waves.push({ x, y, r: 8, maxR, alpha, color, bypassField });
+            }
+
+            loop() {
+                const ctx = this.ctx;
+                const now = performance.now();
+                ctx.clearRect(0, 0, this.w, this.h);
+
+                // Невидимое защитное поле — динамический прямоугольник текущего контента
+                const field = this.getWorkingAreaRect();
+
+                // Автоматические падающие звёзды
+                if (now >= this.nextShootingStarAt) {
+                    this.spawnShootingStar(false);
+                    this.nextShootingStarAt = now + 6800 + Math.random() * 7500;
+                }
+
+                // Нежные восходящие мини-сердечки в финале
+                if (this.finaleMode && Math.random() < 0.04) {
+                    this.addSpark({
+                        x: Math.random() * this.w,
+                        y: this.h + 10,
+                        vx: (Math.random() - 0.5) * 0.45,
+                        vy: -(Math.random() * 0.95 + 0.55),
+                        r: Math.random() * 2.4 + 2.8,
+                        alpha: 0.55,
+                        decay: 0.0038,
+                        color: Math.random() > 0.4 ? '244, 172, 183' : '255, 240, 243',
+                        shape: 'heart',
+                        rot: (Math.random() - 0.5) * 0.45
+                    });
+                }
+
+                // Удержание пальца — зарядка сердечка (с выносом в периферию)
+                if (this.pointer.down && !this.pointer.moved && !this.pointer.holdOriginUI && !this.pointer.bloomedOnHold) {
+                    const heldMs = now - this.pointer.downTime;
+                    if (heldMs > 180) {
+                        if (this.pointer.holdSafeX === undefined) {
+                            const safe = this.pushOutOfWorkingArea(this.pointer.x, this.pointer.y);
+                            this.pointer.holdSafeX = safe.x;
+                            this.pointer.holdSafeY = safe.y;
+                        }
+                        const hx = this.pointer.holdSafeX;
+                        const hy = this.pointer.holdSafeY;
+
+                        this.pointer.holdProgress = Math.min(1, (heldMs - 180) / 680);
+
+                        // Мягкое растущее кольцо в безопасной зоне
+                        const r = 18 + this.pointer.holdProgress * 36;
+                        ctx.beginPath();
+                        ctx.arc(hx, hy, r, 0, Math.PI * 2 * this.pointer.holdProgress);
+                        ctx.strokeStyle = `rgba(255, 229, 236, ${(0.28 + this.pointer.holdProgress * 0.65).toFixed(3)})`;
+                        ctx.lineWidth = 1.6;
+                        ctx.stroke();
+
+                        // Втягиваем звёздочки к точке заряда
+                        if (Math.random() < 0.45) {
+                            const ang = Math.random() * Math.PI * 2;
+                            const dist = 48 + Math.random() * 34;
+                            this.addSpark({
+                                x: hx + Math.cos(ang) * dist,
+                                y: hy + Math.sin(ang) * dist,
+                                vx: -Math.cos(ang) * 2.2,
+                                vy: -Math.sin(ang) * 2.2,
+                                r: 1.3,
+                                alpha: 0.8,
+                                decay: 0.045,
+                                color: '255, 240, 243',
+                                shape: 'dot',
+                                rot: 0
+                            });
+                        }
+
+                        if (this.pointer.holdProgress >= 1) {
+                            this.pointer.bloomedOnHold = true;
+                            this.bloomHeart(hx, hy, true);
+                        }
+                    }
+                }
+
+                // 1. Звёздная пыль + магнитное созвездие к пальцу/курсору
+                const px = this.pointer.x;
+                const py = this.pointer.y;
+                const pActive = this.pointer.active;
+
+                for (let i = 0; i < this.ambient.length; i++) {
+                    const p = this.ambient[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    p.phase += p.twinkleSpeed;
+
+                    if (p.y < -12) { p.y = this.h + 12; p.x = Math.random() * this.w; }
+                    if (p.x < -12) p.x = this.w + 12;
+                    if (p.x > this.w + 12) p.x = -12;
+
+                    // Мягкое притяжение и золотистые нити созвездия к пальцу
+                    let boost = 0;
+                    if (pActive) {
+                        const dxp = px - p.x;
+                        const dyp = py - p.y;
+                        const distP = Math.hypot(dxp, dyp);
+                        if (distP < 150 && distP > 8) {
+                            const pull = (1 - distP / 150) * (this.pointer.down ? 0.016 : 0.006);
+                            p.x += dxp * pull;
+                            p.y += dyp * pull;
+                            boost = (1 - distP / 150) * 0.45;
+
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(px, py);
+                            ctx.strokeStyle = `rgba(244, 172, 183, ${((1 - distP / 150) * (this.pointer.down ? 0.34 : 0.16)).toFixed(3)})`;
+                            ctx.lineWidth = this.pointer.down ? 0.9 : 0.65;
+                            ctx.stroke();
+                        }
+                    }
+
+                    const alpha = Math.min(1, 0.18 + (Math.sin(p.phase) * 0.5 + 0.5) * 0.48 + boost);
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r + boost * 1.1, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(${p.hue}, ${alpha.toFixed(3)})`;
+                    ctx.fill();
+
+                    for (let j = i + 1; j < this.ambient.length; j++) {
+                        const q = this.ambient[j];
+                        const dx = p.x - q.x;
+                        const dy = p.y - q.y;
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq < 9200) {
+                            const lineAlpha = (1 - Math.sqrt(distSq) / 96) * 0.068;
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(q.x, q.y);
+                            ctx.strokeStyle = `rgba(244, 172, 183, ${lineAlpha.toFixed(3)})`;
+                            ctx.lineWidth = 0.6;
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // 2. Падающие звёзды
+                for (let i = this.shootingStars.length - 1; i >= 0; i--) {
+                    const st = this.shootingStars[i];
+                    st.x += st.vx;
+                    st.y += st.vy;
+                    st.alpha -= st.decay;
+
+                    if (st.alpha <= 0) {
+                        this.shootingStars.splice(i, 1);
+                        continue;
+                    }
+
+                    const mag = Math.hypot(st.vx, st.vy) || 1;
+                    const tailX = st.x - (st.vx / mag) * st.len;
+                    const tailY = st.y - (st.vy / mag) * st.len;
+
+                    const grad = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
+                    grad.addColorStop(0, `rgba(255, 248, 250, ${st.alpha.toFixed(3)})`);
+                    grad.addColorStop(0.35, `rgba(244, 172, 183, ${(st.alpha * 0.65).toFixed(3)})`);
+                    grad.addColorStop(1, 'rgba(244, 172, 183, 0)');
+
+                    ctx.beginPath();
+                    ctx.moveTo(st.x, st.y);
+                    ctx.lineTo(tailX, tailY);
+                    ctx.strokeStyle = grad;
+                    ctx.lineWidth = 1.8;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(st.x, st.y, 2.2, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${st.alpha.toFixed(3)})`;
+                    ctx.fill();
+                }
+
+                // 3. Шёлковая светящаяся лента при вождении
+                for (let i = this.ribbon.length - 1; i >= 0; i--) {
+                    this.ribbon[i].life -= 0.032;
+                    if (this.ribbon[i].life <= 0) {
+                        this.ribbon.splice(i, 1);
+                    }
+                }
+
+                                if (this.ribbon.length > 1) {
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    for (let i = 1; i < this.ribbon.length; i++) {
+                        const prev = this.ribbon[i - 1];
+                        const curr = this.ribbon[i];
+                        if (curr.breakBefore) continue;
+
+                        // Поле: сегмент, пересекающий защитную зону, не рисуем
+                        if (field) {
+                            const midX = (prev.x + curr.x) / 2;
+                            const midY = (prev.y + curr.y) / 2;
+                            if (midX >= field.left && midX <= field.right && midY >= field.top && midY <= field.bottom) {
+                                continue;
+                            }
+                        }
+
+                        const life = Math.min(prev.life, curr.life);
+                        // Внешнее мягкое свечение
+                        ctx.beginPath();
+                        ctx.moveTo(prev.x, prev.y);
+                        ctx.lineTo(curr.x, curr.y);
+                        ctx.strokeStyle = `rgba(244, 172, 183, ${(life * 0.24).toFixed(3)})`;
+                        ctx.lineWidth = life * 10;
+                        ctx.stroke();
+
+                        // Светлое шёлковое ядро
+                        ctx.beginPath();
+                        ctx.moveTo(prev.x, prev.y);
+                        ctx.lineTo(curr.x, curr.y);
+                        ctx.strokeStyle = `rgba(255, 245, 247, ${(life * 0.72).toFixed(3)})`;
+                        ctx.lineWidth = Math.max(0.8, life * 2.4);
+                        ctx.stroke();
+                    }
+                }
+
+                // 4. Ударные волны
+                for (let i = this.waves.length - 1; i >= 0; i--) {
+                    const w = this.waves[i];
+                    w.r += (w.maxR - w.r) * 0.065 + 1.5;
+                    w.alpha *= 0.945;
+
+                    // Поле: центр волны внутри зоны — волну не рисуем
+                    if (!w.bypassField && field && w.x >= field.left && w.x <= field.right && w.y >= field.top && w.y <= field.bottom) {
+                        if (w.alpha < 0.015 || w.r >= w.maxR) this.waves.splice(i, 1);
+                        continue;
+                    }
+
+                    ctx.beginPath();
+                    ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+                    ctx.strokeStyle = `rgba(${w.color}, ${w.alpha.toFixed(3)})`;
+                    ctx.lineWidth = 1.4;
+                    ctx.stroke();
+                    if (w.alpha < 0.015 || w.r >= w.maxR) this.waves.splice(i, 1);
+                }
+
+                // 5. Искры и мини-сердечки
+                for (let i = this.sparks.length - 1; i >= 0; i--) {
+                    const s = this.sparks[i];
+                    s.x += s.vx;
+                    s.y += s.vy;
+                    s.vx *= 0.975;
+                    s.vy *= 0.975;
+                    s.alpha -= s.decay;
+
+                    if (s.alpha <= 0) {
+                        this.sparks.splice(i, 1);
+                        continue;
+                    }
+
+                    // Поле: частица внутри защитной зоны не рисуется (но физика продолжает идти)
+                    if (!s.bypassField && field && s.x >= field.left && s.x <= field.right && s.y >= field.top && s.y <= field.bottom) {
+                        continue;
+                    }
+
+                    ctx.fillStyle = `rgba(${s.color}, ${s.alpha.toFixed(3)})`;
+                    if (s.shape === 'heart') {
+                        this.drawHeartPath(ctx, s.x, s.y, s.r, s.rot || 0);
+                    } else {
+                        ctx.beginPath();
+                        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                requestAnimationFrame(() => this.loop());
+            }
+        }
+
+        const fx = new FxCanvas(
+            document.getElementById('fx-canvas'),
+            document.getElementById('pointer-aura')
+        );
+
+        /* =========================================================
+           4. ИНИЦИАЛИЗАЦИЯ ИНТЕРФЕЙСА ИЗ CONFIG + ПАРАЛЛАКС
+           ========================================================= */
+        const wishStarBtn = document.getElementById('wish-star-btn');
+        const soundToggle = document.getElementById('sound-toggle');
+        const soundOnIcon = document.getElementById('sound-on-icon');
+        const soundOffIcon = document.getElementById('sound-off-icon');
+
+        const startScreen = document.getElementById('start-screen');
+        const startTitle = document.getElementById('start-title');
+        const startSubtitle = document.getElementById('start-subtitle');
+        const startBtn = document.getElementById('start-btn');
+        const startBtnLabel = document.getElementById('start-btn-label');
+        const riddleText = document.getElementById('riddle-text');
+        const congratsModal = document.getElementById('congrats-modal');
+        const congratsText = document.getElementById('congrats-text');
+        const congratsOkBtn = document.getElementById('congrats-ok-btn');
+
+        const vaultRings = document.getElementById('vault-rings');
+        const codeTiltWrap = document.getElementById('code-tilt-wrap');
+        const codeScreen = document.getElementById('code-screen');
+        const promptLabel = document.getElementById('prompt-label');
+        const digitsRow = document.getElementById('digits-row');
+        const progressDotsWrap = document.getElementById('progress-dots');
+        const hintCaption = document.getElementById('hint-caption');
+
+        const statusScreen = document.getElementById('status-screen');
+        const statusText = document.getElementById('status-text');
+        const statusCursor = document.getElementById('status-cursor');
+
+        const poemScreen = document.getElementById('poem-screen');
+        const poemBox = document.getElementById('poem-box');
+
+        const acrosticStage = document.getElementById('acrostic-stage');
+        const acrosticPhrase = document.getElementById('acrostic-phrase');
+        const finaleMeta = document.getElementById('finale-meta');
+        const heartShowerBtn = document.getElementById('heart-shower-btn');
+        const replayBtn = document.getElementById('replay-btn');
+
+        const measureCanvas = document.createElement('canvas');
+        const measureCtx = measureCanvas.getContext('2d');
+
+        promptLabel.textContent = CONFIG.promptText;
+        finaleMeta.innerHTML = `${INLINE_ICONS.star}<span>${CONFIG.finaleSubtitle}</span>${INLINE_ICONS.star}`;
+
+        startTitle.textContent = CONFIG.startTitle || 'Тайный контур';
+        startSubtitle.textContent = CONFIG.startSubtitle || '';
+        startBtnLabel.textContent = CONFIG.startButton || 'Начать';
+
+        let isLocked = false;
+        let isReplaying = false;
+        let started = false;
+        let currentDigitIndex = 0;
+        let runId = 0;
+        let inputs = [];
+        let progressDots = [];
+        let poemLineEls = [];
+        let targetEntries = [];
+        let computedPoemFontSize = 14;
+        let computedTargetFontSize = 36;
+
+        function updateParallax(x, y) {
+            if (codeScreen.classList.contains('is-gone') || codeScreen.classList.contains('is-hiding')) return;
+            const nx = (x / Math.max(1, window.innerWidth) - 0.5) * 2;
+            const ny = (y / Math.max(1, window.innerHeight) - 0.5) * 2;
+            codeTiltWrap.style.transform = `rotateX(${(-ny * 5).toFixed(2)}deg) rotateY(${(nx * 5).toFixed(2)}deg)`;
+            vaultRings.style.setProperty('--px', `${(-nx * 14).toFixed(1)}px`);
+            vaultRings.style.setProperty('--py', `${(-ny * 14).toFixed(1)}px`);
+        }
+
+        function resetParallax() {
+            codeTiltWrap.style.transform = 'rotateX(0deg) rotateY(0deg)';
+            vaultRings.style.setProperty('--px', '0px');
+            vaultRings.style.setProperty('--py', '0px');
+        }
+
+        bindCooldownButton(wishStarBtn, 1100, () => {
+            sound.unlock();
+            const pos = fx.spawnShootingStar(true);
+            // Шёпот — рядом с точкой запуска звезды (не отдельно от эффекта)
+            spawnWhisper(pos.startX, pos.startY);
+        });
+
+        soundToggle.addEventListener('click', () => {
+            sound.enabled = !sound.enabled;
+            soundOnIcon.style.display = sound.enabled ? 'block' : 'none';
+            soundOffIcon.style.display = sound.enabled ? 'none' : 'block';
+            if (sound.enabled) sound.unlock();
+        });
+
+        bindCooldownButton(heartShowerBtn, 1500, () => {
+            fx.heartShower();
+        });
+
+        /* Генерация блоков цифр под длину CONFIG.secretCode */
+        function buildDigitInputs() {
+            digitsRow.innerHTML = '';
+            progressDotsWrap.innerHTML = '';
+            inputs = [];
+            progressDots = [];
+
+            for (let i = 0; i < SECRET_CODE.length; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'digit-slot';
+                slot.style.transitionDelay = `${130 + i * 95}ms`;
+
+                const input = document.createElement('input');
+                input.className = 'digit-box is-locked';
+                input.type = 'text';
+                input.inputMode = 'numeric';
+                input.pattern = '[0-9]*';
+                input.maxLength = 1;
+                input.autocomplete = 'off';
+                input.setAttribute('aria-label', `Цифра ${i + 1}`);
+                input.disabled = true;
+
+                const idxLabel = document.createElement('span');
+                idxLabel.className = 'digit-index';
+                idxLabel.textContent = String(i + 1).padStart(2, '0');
+
+                slot.appendChild(input);
+                slot.appendChild(idxLabel);
+                digitsRow.appendChild(slot);
+                inputs.push(input);
+
+                const dot = document.createElement('span');
+                progressDotsWrap.appendChild(dot);
+                progressDots.push(dot);
+            }
+        }
+
+        /* Построение финального макета из CONFIG.layout + музыкальные интерактивные буквы */
+        function buildAcrosticTarget() {
+            acrosticPhrase.innerHTML = '';
+            targetEntries = [];
+
+            const firstLetters = POEM_LINES.map((line) => line[0]);
+            let layoutLines = (CONFIG.layout || '')
+                .split('\n')
+                .map((line) => line.trim().replace(/[ \t]+/g, ' '))
+                .filter((line) => line.length > 0);
+
+            if (layoutLines.length === 0) {
+                layoutLines = ['X'.repeat(firstLetters.length)];
+            }
+
+            let letterIdx = 0;
+
+            layoutLines.forEach((patternLine) => {
+                const lineEl = document.createElement('div');
+                lineEl.className = 'acrostic-line';
+
+                for (const token of patternLine) {
+                    if (token === ' ') {
+                        const spaceEl = document.createElement('span');
+                        spaceEl.className = 'acrostic-space';
+                        spaceEl.textContent = '\u2003'; // em-space — гарантированная ширина
+                        lineEl.appendChild(spaceEl);
+                    } else if (token === 'X' || token === 'x' || token === 'Х' || token === 'х') {
+                        if (letterIdx < firstLetters.length) {
+                            const currentIdx = letterIdx;
+                            const chEl = document.createElement('span');
+                            chEl.className = 'target-char';
+                            chEl.textContent = firstLetters[currentIdx];
+
+                            const chimeLetter = () => {
+                                if (!acrosticStage.classList.contains('is-complete') || acrosticStage.classList.contains('is-exiting')) return;
+                                sound.playLetterChime(currentIdx);
+                                chEl.classList.add('is-chimed');
+                                const r = chEl.getBoundingClientRect();
+                                fx.burst(r.left + r.width / 2, r.top + r.height / 2, 10, 2.3, 0.85, true);
+                                setTimeout(() => chEl.classList.remove('is-chimed'), 460);
+                            };
+
+                            chEl.addEventListener('pointerdown', chimeLetter);
+                            chEl.addEventListener('pointerenter', (e) => {
+                                if (e.pointerType === 'mouse') chimeLetter();
+                            });
+
+                            lineEl.appendChild(chEl);
+                            targetEntries.push({ el: chEl, lineIndex: currentIdx });
+                            letterIdx++;
+                        }
+                    } else {
+                        const staticEl = document.createElement('span');
+                        staticEl.className = 'static-char';
+                        staticEl.textContent = token;
+                        lineEl.appendChild(staticEl);
+                    }
+                }
+
+                acrosticPhrase.appendChild(lineEl);
+            });
+        }
+
+        /* Автоподбор шрифта: 0 переносов и аккуратные отступы на любом экране */
+        function computeSizes() {
+            const vw = window.innerWidth;
+            const vh = window.innerHeight;
+
+            const padX = Math.max(24, Math.min(72, vw * 0.075));
+            const availW = Math.max(200, vw - padX * 2);
+            const availH = Math.max(260, vh - 140);
+
+            const longestLine = POEM_LINES.reduce((a, b) => (a.length > b.length ? a : b), '');
+            measureCtx.font = '400 100px "JetBrains Mono", monospace';
+            const measuredAt100 = Math.max(1, measureCtx.measureText(longestLine + '  ').width * 1.03);
+
+            const byWidth = (availW / measuredAt100) * 100;
+            const byHeight = availH / (Math.max(1, POEM_LINES.length) * 1.96);
+
+            computedPoemFontSize = Math.max(8.5, Math.min(18, byWidth, byHeight));
+            poemBox.style.fontSize = `${computedPoemFontSize.toFixed(2)}px`;
+
+            const exactBlockWidth = Math.ceil((measuredAt100 / 100) * computedPoemFontSize);
+            poemBox.style.width = `${Math.min(availW, exactBlockWidth)}px`;
+
+            const targetPadX = Math.max(20, Math.min(64, vw * 0.065));
+            const targetAvailW = Math.max(220, vw - targetPadX * 2);
+            const targetAvailH = Math.max(160, vh * 0.48);
+
+            let testSize = Math.min(58, Math.max(16, vw * 0.085));
+            acrosticPhrase.style.fontSize = `${testSize}px`;
+
+            const lineNodes = Array.from(acrosticPhrase.querySelectorAll('.acrostic-line'));
+            const maxLineW = lineNodes.reduce((max, el) => Math.max(max, el.scrollWidth), 0);
+            const totalH = acrosticPhrase.scrollHeight;
+
+            const scaleW = maxLineW > targetAvailW ? (targetAvailW / maxLineW) * 0.96 : 1;
+            const scaleH = totalH > targetAvailH ? (targetAvailH / totalH) * 0.96 : 1;
+            testSize = testSize * Math.min(scaleW, scaleH);
+
+            computedTargetFontSize = Math.max(14, Math.min(58, testSize));
+            acrosticPhrase.style.fontSize = `${computedTargetFontSize.toFixed(2)}px`;
+        }
+
+        buildDigitInputs();
+        buildAcrosticTarget();
+        computeSizes();
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(computeSizes);
+        }
+        window.addEventListener('resize', computeSizes);
+
+        /* =========================================================
+           5. ЛОГИКА ВВОДА ЦИФР
+           ========================================================= */
+        function updateProgressUI() {
+            inputs.forEach((el, i) => {
+                const filled = el.value.length > 0;
+                el.classList.toggle('has-value', filled);
+                progressDots[i].classList.toggle('is-filled', filled);
+            });
+        }
+
+        if (window.matchMedia('(pointer: fine)').matches && inputs[0]) {
+            inputs[0].focus();
+        }
+
+        function activateDigit(index) {
+            currentDigitIndex = index;
+
+            inputs.forEach((input, i) => {
+                if (i === index) {
+                    input.disabled = false;
+                    input.readOnly = false;
+                    input.classList.remove('is-locked', 'is-solved', 'is-error');
+                    input.classList.add('is-current');
+                } else if (i < index) {
+                    input.disabled = true;
+                    input.readOnly = true;
+                    input.classList.remove('is-current', 'is-locked', 'is-error');
+                    input.classList.add('is-solved');
+                } else {
+                    input.disabled = true;
+                    input.readOnly = false;
+                    input.classList.remove('is-current', 'is-solved', 'is-error');
+                    input.classList.add('is-locked');
+                }
+            });
+
+            const riddle = RIDDLES[index] || {
+                text: `Введи цифру №${index + 1}`,
+                congrats: 'Верно!'
+            };
+
+            promptLabel.textContent = `Загадка ${index + 1} из ${SECRET_CODE.length}`;
+
+            // Перезапуск анимации появления текста загадки
+            riddleText.textContent = riddle.text;
+            riddleText.style.animation = 'none';
+            void riddleText.offsetWidth;
+            riddleText.style.animation = '';
+
+            hintCaption.textContent = 'Введи цифру-ответ';
+            hintCaption.classList.remove('is-error-text');
+
+            if (window.matchMedia('(pointer: fine)').matches) {
+                inputs[index].focus();
+            }
+        }
+
+        function handleCorrectDigit(index) {
+            isLocked = true;
+            const input = inputs[index];
+            input.disabled = true;
+            input.readOnly = true;
+            input.classList.remove('is-current', 'is-locked', 'is-error');
+            input.classList.add('is-solved');
+
+            sound.playLetterChime(index);
+            vibrate([12, 20, 12]);
+
+            const r = input.getBoundingClientRect();
+            fx.burst(r.left + r.width / 2, r.top + r.height / 2, 10, 2.2, 0.85, true);
+
+            const riddle = RIDDLES[index] || {};
+            congratsText.innerHTML = renderInlineIcons(riddle.congrats || 'Верно!');
+            congratsModal.classList.add('is-active');
+        }
+
+        async function handleWrongDigit(input) {
+            isLocked = true;
+            sound.playError();
+            vibrate([30, 40, 30]);
+            input.classList.add('is-error');
+            hintCaption.textContent = 'Не та цифра — попробуй ещё';
+            hintCaption.classList.add('is-error-text');
+
+            await sleep(520);
+
+            input.classList.remove('is-error');
+            input.value = '';
+            updateProgressUI();
+            hintCaption.textContent = 'Введи цифру-ответ';
+            hintCaption.classList.remove('is-error-text');
+            isLocked = false;
+
+            if (window.matchMedia('(pointer: fine)').matches) {
+                input.focus();
+            }
+        }
+
+        startBtn.addEventListener('click', async () => {
+            if (started) return;
+            started = true;
+            sound.unlock();
+            sound.playUnlock();
+            vibrate(15);
+
+            startScreen.classList.add('is-hiding');
+            await sleep(700);
+            startScreen.classList.add('is-gone');
+
+            codeScreen.classList.remove('is-gone');
+            codeScreen.classList.add('is-entering');
+            void codeScreen.offsetWidth;
+            codeScreen.classList.remove('is-entering');
+
+            await sleep(120);
+            activateDigit(0);
+        });
+
+        congratsOkBtn.addEventListener('click', () => {
+            if (!congratsModal.classList.contains('is-active')) return;
+            congratsModal.classList.remove('is-active');
+            sound.playTypeTick(false);
+            vibrate(8);
+
+            if (currentDigitIndex >= SECRET_CODE.length - 1) {
+                handleSuccess();
+            } else {
+                isLocked = false;
+                activateDigit(currentDigitIndex + 1);
+            }
+        });
+
+        inputs.forEach((input, index) => {
+            input.addEventListener('focus', () => input.select());
+
+            input.addEventListener('input', (e) => {
+                if (isLocked || !started) return;
+                if (index !== currentDigitIndex) {
+                    e.target.value = '';
+                    return;
+                }
+
+                const clean = e.target.value.replace(/\D/g, '');
+                if (!clean) {
+                    e.target.value = '';
+                    updateProgressUI();
+                    return;
+                }
+
+                const digit = clean[0];
+                e.target.value = digit;
+                sound.playDigit(index);
+                vibrate(10);
+
+                const r = input.getBoundingClientRect();
+                fx.burst(r.left + r.width / 2, r.top + r.height / 2, 7, 1.8, 0.7, true);
+
+                updateProgressUI();
+
+                if (digit === SECRET_CODE[currentDigitIndex]) {
+                    handleCorrectDigit(index);
+                } else {
+                    handleWrongDigit(input);
+                }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (isLocked || !started) return;
+                if (index !== currentDigitIndex) {
+                    e.preventDefault();
+                    return;
+                }
+
+                if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    e.preventDefault();
+                }
+            });
+
+            input.addEventListener('paste', (e) => {
+                if (isLocked || !started) return;
+                if (index !== currentDigitIndex) {
+                    e.preventDefault();
+                    return;
+                }
+                e.preventDefault();
+
+                const pasted = (e.clipboardData || window.clipboardData)
+                    .getData('text')
+                    .replace(/\D/g, '');
+                if (!pasted) return;
+
+                input.value = pasted[0];
+                input.dispatchEvent(new Event('input', { bubbles: true }));
+            });
+        });
+
+        function checkCode() {
+            const entered = inputs.map((el) => el.value).join('');
+            if (entered.length < SECRET_CODE.length) return;
+
+            if (entered === SECRET_CODE) {
+                handleSuccess();
+            } else {
+                handleError();
+            }
+        }
+
+        async function handleError() {
+            isLocked = true;
+            sound.playError();
+            vibrate([30, 40, 30]);
+            digitsRow.classList.add('is-error');
+            hintCaption.textContent = 'Неверный код — попробуй ещё';
+            hintCaption.classList.add('is-error-text');
+
+            await sleep(540);
+
+            digitsRow.classList.remove('is-error');
+            inputs.forEach((el) => { el.value = ''; });
+            updateProgressUI();
+            isLocked = false;
+            inputs[0].focus();
+
+            await sleep(1100);
+            if (!isLocked) {
+                hintCaption.textContent = 'Ожидание ключа...';
+                hintCaption.classList.remove('is-error-text');
+            }
+        }
+
+        async function handleSuccess() {
+            isLocked = true;
+            const currentRun = ++runId;
+            resetParallax();
+
+            inputs.forEach((el) => {
+                el.blur();
+                el.readOnly = true;
+            });
+
+            document.body.classList.add('is-unlocked');
+            hintCaption.textContent = 'Ключ принят';
+            digitsRow.classList.add('is-success');
+            sound.playUnlock();
+            vibrate([15, 25, 35]);
+
+            const rect = digitsRow.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            fx.shockwave(cx, cy, Math.max(window.innerWidth, window.innerHeight) * 0.48, '244, 172, 183', 0.75, true);
+            fx.burst(cx, cy, 34, 4.2, 1.3, true);
+
+            await sleep(560);
+            if (currentRun !== runId) return;
+
+            vaultRings.classList.add('is-expanded');
+            codeScreen.classList.add('is-hiding');
+            await sleep(740);
+            if (currentRun !== runId) return;
+
+            codeScreen.classList.add('is-gone');
+            computeSizes();
+
+            await runFullSequence(currentRun);
+        }
+
+        /* =========================================================
+           6. ПОСЛЕДОВАТЕЛЬНОСТЬ: ВЕРНО -> СТИХ -> АКРОСТИХ
+           ========================================================= */
+        async function runFullSequence(currentRun) {
+            // Шаг A: Печать и стирание "ВЕРНО"
+            statusText.textContent = '';
+            statusCursor.classList.remove('is-hidden');
+            statusScreen.classList.add('is-active');
+            await sleep(280);
+            if (currentRun !== runId) return;
+
+            for (const ch of SUCCESS_WORD) {
+                if (currentRun !== runId) return;
+                statusText.textContent += ch;
+                sound.playTypeTick(true);
+                await sleep(115 + Math.random() * 45);
+            }
+
+            await sleep(1050);
+            if (currentRun !== runId) return;
+
+            while (statusText.textContent.length > 0) {
+                if (currentRun !== runId) return;
+                statusText.textContent = statusText.textContent.slice(0, -1);
+                sound.playEraseTick();
+                await sleep(78);
+            }
+
+            await sleep(360);
+            if (currentRun !== runId) return;
+            statusScreen.classList.remove('is-active');
+
+            // Мелодия-подложка для фазы стиха
+            sound.startPoemTheme();
+
+            // Шаг B: Печать стиха построчно без переносов
+            preparePoemDOM();
+            computeSizes();
+            poemScreen.classList.add('is-active');
+
+            const poemCursor = document.createElement('span');
+            poemCursor.className = 'cursor';
+
+            await sleep(240);
+
+            for (let i = 0; i < POEM_LINES.length; i++) {
+                if (currentRun !== runId) return;
+                const line = POEM_LINES[i];
+                const { lineEl, firstSpan, restSpan } = poemLineEls[i];
+
+                lineEl.appendChild(poemCursor);
+
+                firstSpan.textContent = line[0];
+                await sleep(46 + Math.random() * 22);
+
+                for (let j = 1; j < line.length; j++) {
+                    if (currentRun !== runId) return;
+                    const ch = line[j];
+                    restSpan.textContent += ch;
+
+                    let delay = 38 + Math.random() * 20;
+                    if (ch === ',' || ch === '—') delay = 135;
+                    else if (ch === '.' || ch === '!') delay = 210;
+                    await sleep(delay);
+                }
+
+                await sleep(260);
+            }
+
+            await sleep(2100);
+            if (currentRun !== runId) return;
+            poemCursor.classList.add('is-hidden');
+            sound.stopPoemTheme();
+
+            // Шаг C: Зажигание первых букв
+
+            const mappedLineSet = new Set(targetEntries.map((item) => item.lineIndex));
+
+            poemLineEls.forEach(({ firstSpan, restSpan }, idx) => {
+                restSpan.classList.add('is-dimmed');
+                if (!mappedLineSet.has(idx)) {
+                    firstSpan.style.opacity = '0.42';
+                }
+            });
+            await sleep(260);
+
+            for (let k = 0; k < targetEntries.length; k++) {
+                if (currentRun !== runId) return;
+                const { firstSpan } = poemLineEls[targetEntries[k].lineIndex];
+                firstSpan.classList.add('is-ignited');
+                sound.playIgnite(k);
+
+                const r = firstSpan.getBoundingClientRect();
+                fx.burst(r.left + r.width / 2, r.top + r.height / 2, 10, 2.0, 0.9);
+                await sleep(85);
+            }
+
+            await sleep(900);
+            if (currentRun !== runId) return;
+
+            // Шаг D: Растворение остального текста в пыль
+            for (let i = 0; i < poemLineEls.length; i++) {
+                if (currentRun !== runId) return;
+                const { firstSpan, restSpan } = poemLineEls[i];
+                const rect = restSpan.getBoundingClientRect();
+                restSpan.classList.add('is-dissolving');
+                if (!mappedLineSet.has(i)) {
+                    firstSpan.classList.add('is-dissolving');
+                }
+                fx.dustRect(rect, 11, 0.25, true);
+                await sleep(55);
+            }
+
+            await sleep(1050);
+            if (currentRun !== runId) return;
+
+            // Шаг E: Полёт первых букв в финальный макет
+            await flyLettersIntoSentence(currentRun);
+        }
+
+        function preparePoemDOM() {
+            poemBox.innerHTML = '';
+            poemLineEls = [];
+
+            POEM_LINES.forEach(() => {
+                const lineEl = document.createElement('div');
+                lineEl.className = 'poem-line';
+
+                const firstSpan = document.createElement('span');
+                firstSpan.className = 'first-char';
+
+                const restSpan = document.createElement('span');
+                restSpan.className = 'rest-chars';
+
+                lineEl.appendChild(firstSpan);
+                lineEl.appendChild(restSpan);
+                poemBox.appendChild(lineEl);
+
+                poemLineEls.push({ lineEl, firstSpan, restSpan });
+            });
+        }
+
+        function easeInOutQuart(t) {
+            return t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
+        }
+
+                function flyLettersIntoSentence(currentRun) {
+            return new Promise((resolve) => {
+                computeSizes();
+
+                const total = targetEntries.length;
+                if (total === 0) {
+                    poemScreen.classList.remove('is-active');
+                    acrosticStage.classList.add('is-complete');
+                    fx.finaleMode = true;
+                    resolve();
+                    return;
+                }
+
+                const startScale = (computedPoemFontSize * 1.16) / computedTargetFontSize;
+                const duration = 1350;
+                const stagger = 68;
+                const spread = Math.min(window.innerWidth * 0.2, 115);
+                const mid = (total - 1) / 2;
+
+                const activeFlights = [];
+                const t0 = performance.now();
+
+                targetEntries.forEach(({ el: targetEl, lineIndex }, idx) => {
+                    const { firstSpan } = poemLineEls[lineIndex];
+                    const s = firstSpan.getBoundingClientRect();
+                    const e = targetEl.getBoundingClientRect();
+
+                    const startX = s.left + s.width / 2;
+                    const startY = s.top + s.height / 2;
+                    const endX = e.left + e.width / 2;
+                    const endY = e.top + e.height / 2;
+
+                    const side = idx % 2 === 0 ? 1 : -1;
+                    const norm = total > 1 ? idx / (total - 1) : 0.5;
+                    const cpX = (startX + endX) / 2 + (idx - mid) * (spread * 0.14) + side * (spread * 0.45);
+                    const cpY = (startY + endY) / 2 - Math.sin(norm * Math.PI) * 54 + side * 26;
+
+                    const clone = document.createElement('span');
+                    clone.className = 'flying-letter';
+                    clone.textContent = POEM_LINES[lineIndex][0];
+                    clone.style.fontSize = `${computedTargetFontSize.toFixed(2)}px`;
+                    clone.style.transform = `translate3d(${startX}px, ${startY}px, 0) translate(-50%, -50%) scale(${startScale})`;
+                    document.body.appendChild(clone);
+
+                    firstSpan.classList.add('is-launched');
+
+                    activeFlights.push({
+                        idx,
+                        targetEl,
+                        clone,
+                        startX,
+                        startY,
+                        cpX,
+                        cpY,
+                        endX,
+                        endY,
+                        delay: idx * stagger,
+                        done: false
+                    });
+                });
+
+                function frame(now) {
+                    if (currentRun !== runId) {
+                        activeFlights.forEach((f) => f.clone.remove());
+                        resolve();
+                        return;
+                    }
+
+                    let allDone = true;
+
+                    for (const f of activeFlights) {
+                        if (f.done) continue;
+
+                        const elapsed = now - t0 - f.delay;
+                        if (elapsed < 0) {
+                            allDone = false;
+                            continue;
+                        }
+
+                        const rawT = Math.min(1, elapsed / duration);
+                        const t = easeInOutQuart(rawT);
+                        const inv = 1 - t;
+
+                        const x = inv * inv * f.startX + 2 * inv * t * f.cpX + t * t * f.endX;
+                        const y = inv * inv * f.startY + 2 * inv * t * f.cpY + t * t * f.endY;
+                        const scale = startScale + (1 - startScale) * t;
+
+                        f.clone.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(4)})`;
+
+                        if (rawT > 0.04 && rawT < 0.96 && Math.random() < 0.55) {
+                            fx.trail(x, y, true);
+                        }
+
+                        if (rawT >= 1) {
+                            f.done = true;
+                            f.clone.remove();
+                            f.targetEl.classList.add('is-landed');
+                            fx.burst(f.endX, f.endY, 10, 2.2, 0.85, true);
+                            sound.playLand(f.idx);
+                        } else {
+                            allDone = false;
+                        }
+                    }
+
+                    if (!allDone) {
+                        requestAnimationFrame(frame);
+                    } else {
+                        poemScreen.classList.remove('is-active');
+                        acrosticStage.classList.add('is-complete');
+                        fx.finaleMode = true;
+                        sound.playFinale();
+                        vibrate([20, 40, 25]);
+
+                        const cx = window.innerWidth / 2;
+                        const cy = window.innerHeight / 2;
+                        fx.shockwave(cx, cy, Math.max(window.innerWidth, window.innerHeight) * 0.52, '255, 240, 243', 0.75, true);
+                        fx.shockwave(cx, cy, Math.max(window.innerWidth, window.innerHeight) * 0.36, '244, 172, 183', 0.75, true);
+                        fx.burst(cx, cy, 48, 5.0, 1.5, true);
+                        fx.spawnShootingStar(false);
+                        resolve();
+                    }
+                }
+
+                requestAnimationFrame(frame);
+            });
+        }
+
+        /* =========================================================
+           7. КНОПКА "ПОВТОРИТЬ":
+              исчезновение финала -> плавное возвращение начального экрана
+           ========================================================= */
+        replayBtn.addEventListener('click', async () => {
+            if (isReplaying) return;
+            isReplaying = true;
+            runId++;
+            fx.finaleMode = false;
+
+            sound.stopPoemTheme();
+            sound.playReset();
+            fx.dustRect(acrosticPhrase.getBoundingClientRect(), 32, 0, true);
+            acrosticStage.classList.add('is-exiting');
+
+            await sleep(740);
+
+            document.querySelectorAll('.flying-letter').forEach((el) => el.remove());
+            acrosticStage.classList.remove('is-complete', 'is-exiting');
+            targetEntries.forEach(({ el }) => {
+                el.classList.remove('is-landed', 'is-chimed');
+            });
+            poemScreen.classList.remove('is-active');
+            statusScreen.classList.remove('is-active');
+
+            document.body.classList.remove('is-unlocked');
+            digitsRow.classList.remove('is-success', 'is-error');
+
+            inputs.forEach((el) => {
+                el.value = '';
+                el.readOnly = false;
+                el.disabled = true;
+                el.classList.remove('is-current', 'is-solved', 'is-locked', 'is-error');
+                el.classList.add('is-locked');
+            });
+            updateProgressUI();
+
+            started = false;
+            currentDigitIndex = 0;
+            isLocked = false;
+
+            congratsModal.classList.remove('is-active');
+
+            vaultRings.classList.remove('is-expanded');
+            codeScreen.classList.add('is-gone');
+            codeScreen.classList.remove('is-hiding', 'is-entering');
+
+            startScreen.classList.remove('is-gone', 'is-hiding');
+            startScreen.classList.add('is-entering');
+            void startScreen.offsetWidth;
+            startScreen.classList.remove('is-entering');
+
+            await sleep(720);
+
+            isReplaying = false;
+        });
+    </script>
+
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {});
+            });
+        }
+    </script>
+</body>
+</html>
